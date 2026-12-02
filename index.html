@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1018">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ΛΘ Chapter">
+<link rel="manifest" href="manifest.json">
+<title>ΛΘ Chapter</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0b1018;--card:#131b28;--line:#243044;--tx:#e9eef6;--dim:#8d9bb0;--blue:#2f6fed;--lb:#7fa8ff;--ok:#3ecf8e;--bad:#f28b82;--gold:#f0c36a}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;min-height:100vh}
+#app{max-width:560px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:18px 0 8px}
+.sub{color:var(--dim);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.row.wrap{flex-wrap:wrap;justify-content:flex-start}
+label{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:10px 0 4px}
+input,select,textarea{width:100%;background:#0d141f;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px}
+textarea{min-height:76px;resize:vertical}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:#1a2538;color:var(--tx);padding:11px 14px;min-height:44px}
+button.p{background:var(--blue);border-color:var(--blue);font-weight:600}
+button.ok{background:#1f6f4d;border-color:#1f6f4d}button.bad{background:#7a2f2f;border-color:#7a2f2f}
+button.sm{min-height:34px;padding:6px 12px;font-size:13px}
+button:disabled{opacity:.5}
+.amt{font-weight:700;font-variant-numeric:tabular-nums}
+.tag{font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.t-pending,.t-asked{color:var(--gold);border-color:#6b5a2c}.t-approved{color:var(--lb);border-color:#2b4a85}
+.t-paid{color:var(--ok);border-color:#1f6f4d}.t-rejected{color:var(--bad);border-color:#7a2f2f}
+.note{font-size:13px;padding:10px 12px;border-radius:12px;background:#0d141f;border:1px solid var(--line)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0b1018ee;border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+nav button{flex:1;max-width:110px;background:none;border:0;color:var(--dim);font-size:13px;padding:8px 2px}
+nav button.on{color:var(--lb);font-weight:700}
+.mini{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mini small{display:block;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.in{color:var(--ok)}.out{color:var(--bad)}
+.overlay{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:88vh;overflow:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#223049;border:1px solid var(--line);padding:11px 16px;border-radius:12px;z-index:30;max-width:90%}
+.toast.err{background:#4a2020;border-color:#7a2f2f}
+.scroll{overflow-x:auto}
+a{color:var(--lb)}
+</style>
+</head>
+<body>
+<div id="app">Loading…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+'use strict';
+var C = window.APP_CONFIG || {};
+var appEl = document.getElementById('app');
+if(!C.SUPABASE_URL || C.SUPABASE_URL.indexOf('YOUR-')>-1 || !window.supabase){
+  appEl.textContent = 'Setup needed: open config.js and add your Supabase URL and key.';
+  return;
+}
+var sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
+
+/* ---------- positions and the access level each one gets ---------- */
+var POS = [
+ ['Consul','president'],['Pro-Consul','vp'],['Annotator','vp'],['Quaestor','quaestor'],
+ ['Magister','exec'],['Social Chairman','exec'],['Risk Manager','exec'],['Recruitment Chairman','exec'],
+ ['Scholarship Chairman','exec'],['Brotherhood Chairman','exec'],['House Manager','exec'],['Kustos','exec'],
+ ['Chapter Editor','exec'],['UOGC Representative','exec'],['Social Media Chairman','exec'],
+ ['Tribune','ac'],['Historian','ac'],['Philanthropy Chairman','ac'],['Fundraising Chairman','ac'],['Derby Days Chairman','ac'],
+ ['Member','member'],['Alumni','alumni']
+];
+var ROLE_OF = {}; POS.forEach(function(p){ROLE_OF[p[0]]=p[1]});
+var CATS = ['Social','Formal','Recruitment','Scholarship','Brotherhood','House','Philanthropy','Fundraiser','Risk','Operations','Other'];
+var REV_TYPES = ['Party','Event','Fundraiser','Dues','Donation','Other','Opening balance'];
+
+/* ---------- tiny helpers ---------- */
+function add(e,c){ if(c==null||c===false) return;
+  if(Array.isArray(c)) c.forEach(function(x){add(e,x)});
+  else e.appendChild((typeof c==='string'||typeof c==='number')?document.createTextNode(String(c)):c); }
+function h(tag,p){ var e=document.createElement(tag), val; p=p||{};
+  Object.keys(p).forEach(function(k){ var v=p[k];
+    if(k==='class') e.className=v; else if(k==='text') e.textContent=v;
+    else if(k==='value') val=v; else if(k.slice(0,2)==='on') e[k]=v;
+    else if(v!==false&&v!=null) e.setAttribute(k,v); });
+  for(var i=2;i<arguments.length;i++) add(e,arguments[i]);
+  if(val!==undefined) e.value=val; return e; }
+var CAD = new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'});
+function money(n){ return CAD.format(Number(n)||0); }
+function refNo(id){ return 'R-'+String(Number(id)+140).padStart(4,'0'); }
+function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fyOf(ds){ var y=+ds.slice(0,4), m=+ds.slice(5,7); var s=m>=9?y:y-1; return s+'-'+String((s+1)%100).padStart(2,'0'); }
+function toast(msg,err){ var t=h('div',{class:'toast'+(err?' err':''),text:msg}); document.body.appendChild(t); setTimeout(function(){t.remove()},3500); }
+function fail(e){ toast((e&&e.message)||String(e),true); }
+function tag(st){ var L={pending:'Pending',approved:'Approved · awaiting payment',paid:'Paid',rejected:'Rejected',asked:'Question from Quaestor'}; return h('span',{class:'tag t-'+st,text:L[st]||st}); }
+function field(label,node){ return h('div',null,h('label',{text:label}),node); }
+function opts(list,sel){ return list.map(function(x){ var o=h('option',{value:x,text:x}); if(x===sel) o.selected=true; return o; }); }
+function csvCell(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
+
+function modal(title,hint,body,okLabel,onOk){
+  var ov=h('div',{class:'overlay'}); function close(){ov.remove()}
+  var ok=h('button',{class:'p',text:okLabel,onclick:function(){ ok.disabled=true; Promise.resolve(onOk(close)).catch(function(e){fail(e)}).then(function(){ok.disabled=false}); }});
+  var sheet=h('div',{class:'sheet'},h('h2',{text:title,style:'margin-top:0'}),hint?h('div',{class:'sub',text:hint}):null,body,
+    h('div',{class:'row',style:'margin-top:14px'},h('button',{text:'Cancel',onclick:close}),ok));
+  ov.appendChild(sheet); ov.addEventListener('click',function(e){if(e.target===ov)close()}); document.body.appendChild(ov);
+  return close; }
+
+/* ---------- state ---------- */
+var S={user:null,profile:null,tab:null,edit:null,fy:'all',authMode:'signin'};
+var main; // current view container
+
+function canSubmit(p){ return p&&p.active&&p.position_name&&['Member','Alumni'].indexOf(p.position_name)<0; }
+function tabsFor(p){
+  if(!p||!p.active) return [];
+  var t=[], r=p.role;
+  if(canSubmit(p)) t.push(['receipts','Receipts']);
+  if(r==='quaestor') t.push(['approve','Approve'],['pay','Pay'],['revenue','Revenue'],['ledger','Ledger']);
+  if(r==='president') t.push(['ledger','Ledger'],['people','People']);
+  if(!t.length) t.push(['home','Home']);
+  return t; }
+
+/* ---------- boot + auth ---------- */
+async function loadProfile(){
+  var r=await sb.from('profiles').select('*').eq('id',S.user.id).maybeSingle();
+  if(r.error) throw r.error; S.profile=r.data; }
+async function setSession(sess){
+  try{
+    if(!sess){ S.user=null; S.profile=null; return render(); }
+    if(S.user&&S.user.id===sess.user.id&&S.profile) return;
+    S.user=sess.user; await loadProfile();
+    var tabs=tabsFor(S.profile), pref={quaestor:'approve',president:'people'}[S.profile.role];
+    S.tab=tabs.some(function(t){return t[0]===pref})?pref:(tabs.length?tabs[0][0]:null); render();
+  }catch(e){ fail(e); } }
+sb.auth.getSession().then(function(r){ setSession(r.data.session); });
+sb.auth.onAuthStateChange(function(ev,sess){ if(ev==='SIGNED_OUT'||ev==='SIGNED_IN') setTimeout(function(){setSession(sess)},0); });
+
+function render(){
+  appEl.innerHTML='';
+  var old=document.querySelector('nav'); if(old) old.remove();
+  if(!S.user) return viewAuth();
+  if(!S.profile||!S.profile.active) return viewPending();
+  var tabs=tabsFor(S.profile);
+  appEl.appendChild(h('div',{class:'row'},
+    h('div',null,h('h1',{text:'ΛΘ Chapter'}),h('div',{class:'sub',text:S.profile.full_name+' · '+(S.profile.position_name||'')})),
+    h('button',{class:'sm',text:'Sign out',onclick:function(){sb.auth.signOut()}})));
+  main=h('div'); appEl.appendChild(main);
+  var nav=h('nav'); tabs.forEach(function(t){ nav.appendChild(h('button',{class:S.tab===t[0]?'on':'',text:t[1],onclick:function(){S.tab=t[0];S.edit=null;render()}})); });
+  if(tabs.length>1) document.body.appendChild(nav);
+  var V={home:viewHome,receipts:viewReceipts,approve:viewApprove,pay:viewPay,revenue:viewRevenue,ledger:viewLedger,people:viewPeople};
+  (V[S.tab]||viewHome)(); }
+
+function viewAuth(){
+  var up=S.authMode==='signup';
+  var email=h('input',{type:'email',autocomplete:'email',placeholder:'you@email.com'});
+  var pw=h('input',{type:'password',autocomplete:up?'new-password':'current-password',placeholder:'At least 8 characters'});
+  var nm=h('input',{type:'text',placeholder:'First and last name'});
+  var ps=h('select',null,opts(POS.map(function(p){return p[0]}),'Member'));
+  var msg=h('div',{class:'note',style:'display:none'});
+  var go=h('button',{class:'p',text:up?'Create account':'Sign in',onclick:async function(){
+    go.disabled=true; msg.style.display='none';
+    try{
+      if(up){
+        if(!nm.value.trim()) throw new Error('Enter your name');
+        if(pw.value.length<8) throw new Error('Use a password of at least 8 characters');
+        var r=await sb.auth.signUp({email:email.value.trim(),password:pw.value,options:{data:{full_name:nm.value.trim(),requested_position:ps.value}}});
+        if(r.error) throw r.error;
+        if(!r.data.session){ msg.textContent='Check your email to confirm, then sign in. The Consul must also approve your account.'; msg.style.display='block'; }
+      }else{
+        var r2=await sb.auth.signInWithPassword({email:email.value.trim(),password:pw.value});
+        if(r2.error) throw r2.error;
+      }
+    }catch(e){ msg.textContent=e.message; msg.style.display='block'; }
+    go.disabled=false; }});
+  appEl.appendChild(h('div',null,
+    h('h1',{text:'ΛΘ Chapter'}),h('div',{class:'sub',text:'Receipts, revenue and the chapter ledger'}),
+    h('div',{class:'card'},
+      up?field('Your name',nm):null, field('Email',email), field('Password',pw),
+      up?field('Position you hold',ps):null,
+      up?h('div',{class:'sub',text:'The Consul checks this before your account turns on.'}):null,
+      msg, go,
+      h('button',{class:'sm',text:up?'I already have an account':'Create an account',onclick:function(){S.authMode=up?'signin':'signup';render()}}))));
+}
+function viewPending(){
+  appEl.appendChild(h('div',null,h('h1',{text:'Almost there'}),
+    h('div',{class:'card'},h('b',{text:'Waiting for the Consul to approve your account.'}),
+      h('div',{class:'sub',text:'You asked for: '+((S.profile&&S.profile.requested_position)||'—')+'. Check back soon.'}),
+      h('div',{class:'row wrap'},
+        h('button',{text:'Check again',onclick:async function(){try{await loadProfile();render()}catch(e){fail(e)}}}),
+        h('button',{text:'Sign out',onclick:function(){sb.auth.signOut()}})))));
+}
+function viewHome(){
+  main.appendChild(h('div',{class:'card'},h('b',{text:'Welcome, '+S.profile.full_name}),
+    h('div',{class:'sub',text:'Your account is active. More chapter features are coming soon.'}))); }
+
+/* ---------- RECEIPTS (everyone who holds an officer position) ---------- */
+async function viewReceipts(){
+  var e=S.edit;
+  var title=h('input',{type:'text',placeholder:'e.g. Halloween decorations',value:e?e.title:''});
+  var cat=h('select',null,opts(CATS,e?e.category:'Social'));
+  var amt=h('input',{type:'text',inputmode:'decimal',placeholder:'0.00',value:e?String(e.amount):''});
+  var notes=h('textarea',{placeholder:'What was it for?'}); notes.value=e&&e.notes?e.notes:'';
+  var reply=h('textarea',{placeholder:'Your answer to the Quaestor'});
+  var submit=h('button',{class:'p',text:e?'Resubmit for approval':'Submit for approval',onclick:async function(){
+    var a=parseFloat(String(amt.value).replace(/[$,\s]/g,''));
+    if(!title.value.trim()) return toast('Add a short title',true);
+    if(!(a>0)) return toast('Enter the amount',true);
+    submit.disabled=true;
+    try{
+      var row={title:title.value.trim(),category:cat.value,amount:Math.round(a*100)/100,notes:notes.value.trim()||null};
+      var res;
+      if(e){ row.status='pending'; if(reply.value.trim()) row.reply=reply.value.trim();
+        res=await sb.from('receipts').update(row).eq('id',e.id).select().single(); }
+      else res=await sb.from('receipts').insert(row).select().single();
+      if(res.error) throw res.error;
+      S.edit=null; showEmailStep(res.data);
+    }catch(err){ fail(err); }
+    submit.disabled=false; }});
+  main.appendChild(h('h2',{text:e?'Fix and resubmit':'New receipt'}));
+  var form=h('div',{class:'card'},
+    e&&e.reason?h('div',{class:'note',text:(e.status==='asked'?'Quaestor asks: ':'Reason: ')+e.reason}):null,
+    field('Title',title),field('Category',cat),field('Amount (CAD)',amt),field('Notes',notes),
+    e&&e.status==='asked'?field('Reply to the Quaestor',reply):null,
+    submit, e?h('button',{text:'Cancel',onclick:function(){S.edit=null;render()}}):null);
+  main.appendChild(form);
+  main.appendChild(h('h2',{text:'My receipts'}));
+  var list=h('div',null,'Loading…'); main.appendChild(list);
+  var r=await sb.from('receipts').select('*').eq('submitted_by',S.user.id).order('id',{ascending:false});
+  if(r.error) return fail(r.error);
+  list.innerHTML='';
+  if(!r.data.length) list.appendChild(h('div',{class:'sub',text:'Nothing yet.'}));
+  r.data.forEach(function(x){
+    var c=h('div',{class:'card'},
+      h('div',{class:'row'},h('div',null,h('b',{text:x.title}),h('div',{class:'sub',text:refNo(x.id)+' · '+x.category+' · '+x.created_at.slice(0,10)})),
+        h('div',{style:'text-align:right'},h('div',{class:'amt',text:money(x.amount)}),tag(x.status))),
+      x.status==='paid'?h('div',{class:'sub',text:'Paid '+(x.paid_on||'')+' · e-transfer '+(x.etransfer_ref||'')}):null,
+      (x.status==='rejected'||x.status==='asked')&&x.reason?h('div',{class:'note',text:(x.status==='asked'?'Quaestor asks: ':'Reason: ')+x.reason}):null,
+      (x.status==='rejected'||x.status==='asked')?h('button',{class:'sm',text:x.status==='asked'?'Reply':'Edit and resubmit',onclick:function(){S.edit=x;render();window.scrollTo(0,0)}}):null,
+      x.status==='pending'?h('button',{class:'sm',text:'Email the photo',onclick:function(){showEmailStep(x)}}):null);
+    list.appendChild(c); }); }
+
+function showEmailStep(r){
+  var subject=refNo(r.id)+' · '+r.position_name+' · '+money(r.amount);
+  var link='mailto:'+encodeURIComponent(C.CHAPTER_EMAIL||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent('Attach the receipt photo to this email.');
+  var body=h('div',null,
+    h('div',{class:'note',text:'Your request is sent to the Quaestor. Last step: email the photo of the receipt. We do not store photos in the website.'}),
+    h('label',{text:'Use this exact subject'}),h('div',{class:'note',style:'user-select:all',text:subject}),
+    h('a',{href:link,style:'display:block;margin-top:12px'},h('button',{class:'p',style:'width:100%',text:'Open email with the subject filled in'})));
+  var close=modal('Reference '+refNo(r.id),null,body,'Done',function(c){c();render()}); }
+
+/* ---------- QUAESTOR: approve ---------- */
+async function viewApprove(){
+  main.appendChild(h('h2',{text:'Waiting for approval'}));
+  var list=h('div',null,'Loading…'); main.appendChild(list);
+  var r=await sb.from('receipts').select('*').eq('status','pending').order('id');
+  if(r.error) return fail(r.error);
+  list.innerHTML='';
+  if(!r.data.length) list.appendChild(h('div',{class:'card'},h('b',{text:'Nothing to approve'}),h('div',{class:'sub',text:'New requests will appear here.'})));
+  r.data.forEach(function(x){
+    function act(action,label,needReason){
+      if(!needReason){ return sb.rpc('review_receipt',{p_id:x.id,p_action:action,p_reason:null}).then(function(q){ if(q.error) throw q.error; toast('Approved. Send the e-transfer, then mark it paid.'); render(); }).catch(fail); }
+      var why=h('textarea',{placeholder:'Short reason (required)'});
+      modal(label+' '+refNo(x.id),x.submitter_name+' will see this.',why,label,async function(close){
+        var q=await sb.rpc('review_receipt',{p_id:x.id,p_action:action,p_reason:why.value}); if(q.error) throw q.error; close(); toast('Sent to '+x.submitter_name); render(); }); }
+    list.appendChild(h('div',{class:'card'},
+      h('div',{class:'row'},h('span',{class:'sub',text:refNo(x.id)+' · '+x.position_name+' · '+x.submitter_name}),h('span',{class:'sub',text:x.category})),
+      h('div',{class:'amt',style:'font-size:28px',text:money(x.amount)}),
+      h('b',{text:x.title}), x.notes?h('div',{class:'sub',text:x.notes}):null,
+      x.reply?h('div',{class:'note',text:'You asked: '+(x.reason||'')+' · Reply: '+x.reply}):null,
+      h('div',{class:'sub',text:'Check the photo in the chapter inbox: subject '+refNo(x.id)}),
+      h('div',{class:'row'},
+        h('button',{class:'ok',style:'flex:1',text:'Approve',onclick:function(){act('approve','Approve',false)}}),
+        h('button',{style:'flex:1',text:'Ask',onclick:function(){act('ask','Ask',true)}}),
+        h('button',{class:'bad',style:'flex:1',text:'Reject',onclick:function(){act('reject','Reject',true)}})))); }); }
+
+/* ---------- QUAESTOR: pay ---------- */
+async function viewPay(){
+  main.appendChild(h('h2',{text:'Approved: send the e-transfer'}));
+  main.appendChild(h('div',{class:'sub',text:'Money moves by e-transfer from the chapter bank account. Come back here and mark it paid so the ledger updates.'}));
+  var list=h('div',null,'Loading…'); main.appendChild(list);
+  var r=await sb.from('receipts').select('*').eq('status','approved').order('id');
+  if(r.error) return fail(r.error);
+  list.innerHTML='';
+  if(!r.data.length) list.appendChild(h('div',{class:'card'},h('b',{text:'Nothing to pay'})));
+  r.data.forEach(function(x){
+    list.appendChild(h('div',{class:'card'},
+      h('div',{class:'row'},h('div',null,h('b',{text:x.title}),h('div',{class:'sub',text:refNo(x.id)+' · pay '+x.submitter_name+' ('+x.position_name+')'})),h('div',{class:'amt',text:money(x.amount)})),
+      h('button',{class:'p',text:'Mark paid',onclick:function(){
+        var ref=h('input',{type:'text',placeholder:'e.g. CA7K29X1'});
+        modal('Mark as paid',x.title+' · '+money(x.amount),field('E-transfer reference',ref),'Mark paid',async function(close){
+          var q=await sb.rpc('mark_paid',{p_id:x.id,p_etransfer:ref.value}); if(q.error) throw q.error; close(); toast('Paid. Added to the ledger as a debit.'); render(); }); }}))); }); }
+
+/* ---------- QUAESTOR: revenue (parties, events, fundraisers...) ---------- */
+async function viewRevenue(){
+  var date=h('input',{type:'date',value:todayStr()});
+  var type=h('select',null,opts(REV_TYPES,'Party'));
+  var ev=h('input',{type:'text',placeholder:'e.g. Halloween party'});
+  var amt=h('input',{type:'text',inputmode:'decimal',placeholder:'0.00'});
+  var ref=h('input',{type:'text',placeholder:'Optional'});
+  var note=h('textarea',{placeholder:'Optional: tickets sold, who paid, etc.'});
+  var save=h('button',{class:'p',text:'Add to the ledger',onclick:async function(){
+    var a=parseFloat(String(amt.value).replace(/[$,\s]/g,''));
+    if(!ev.value.trim()) return toast('Name the event or source',true);
+    if(!(a>0)) return toast('Enter the amount',true);
+    save.disabled=true;
+    var q=await sb.rpc('add_revenue',{p_date:date.value||null,p_type:type.value,p_event:ev.value,p_amount:Math.round(a*100)/100,p_reference:ref.value,p_note:note.value});
+    save.disabled=false; if(q.error) return fail(q.error);
+    toast('Added. It will show in the Google Sheet at the next sync.'); render(); }});
+  main.appendChild(h('h2',{text:'Add revenue'}));
+  main.appendChild(h('div',{class:'card'},field('Type',type),field('Event or source',ev),field('Amount received (CAD)',amt),field('Date',date),field('E-transfer reference',ref),field('Notes',note),save));
+  main.appendChild(h('h2',{text:'Revenue by event'}));
+  var box=h('div',null,'Loading…'); main.appendChild(box);
+  var r=await sb.from('ledger').select('*').eq('source','revenue').order('entry_date',{ascending:false}).order('id',{ascending:false});
+  if(r.error) return fail(r.error);
+  var rev=await sb.from('ledger').select('event_name,category,debit').eq('source','reversal');
+  box.innerHTML='';
+  var tot={}; r.data.forEach(function(x){ if(x.category!=='Revenue') return; tot[x.event_name]=(tot[x.event_name]||0)+Number(x.credit); });
+  // a reversed revenue entry comes back as a debit with the same event name: subtract it
+  (rev.data||[]).forEach(function(x){ if(x.category==='Revenue'&&x.event_name in tot) tot[x.event_name]=Math.round((tot[x.event_name]-Number(x.debit))*100)/100; });
+  var names=Object.keys(tot).sort(function(a,b){return tot[b]-tot[a]});
+  if(!names.length) box.appendChild(h('div',{class:'sub',text:'No revenue yet.'}));
+  names.forEach(function(n){ box.appendChild(h('div',{class:'card'},h('div',{class:'row'},h('b',{text:n}),h('span',{class:'amt in',text:money(tot[n])})))); }); }
+
+/* ---------- LEDGER ---------- */
+async function viewLedger(){
+  var quaestor=S.profile.role==='quaestor';
+  var r=await sb.from('ledger').select('*').order('entry_date').order('id');
+  if(r.error) return fail(r.error);
+  var rows=r.data, bal=0, years={};
+  rows.forEach(function(x){ bal=Math.round((bal+Number(x.credit)-Number(x.debit))*100)/100; x._bal=bal; x._fy=fyOf(x.entry_date); years[x._fy]=1; });
+  var reversed={}; rows.forEach(function(x){ if(x.reverses) reversed[x.reverses]=1; });
+  var fys=Object.keys(years).sort();
+  var show=rows.filter(function(x){return S.fy==='all'||x._fy===S.fy});
+  var cin=0,cout=0; show.forEach(function(x){cin+=Number(x.credit);cout+=Number(x.debit)});
+  var sel=h('select',{onchange:function(){S.fy=this.value;render()}},opts(['all'].concat(fys),S.fy));
+  main.appendChild(h('div',{class:'row'},h('h2',{text:'Ledger',style:'margin:0'}),h('div',{style:'width:150px'},sel)));
+  main.appendChild(h('div',{class:'row',style:'margin:10px 0'},
+    h('div',{class:'mini'},h('small',{text:'Credits in'}),h('span',{class:'amt in',text:money(cin)})),
+    h('div',{class:'mini'},h('small',{text:'Debits out'}),h('span',{class:'amt out',text:money(cout)})),
+    h('div',{class:'mini'},h('small',{text:'Balance'}),h('span',{class:'amt',text:money(bal)}))));
+  var btns=h('div',{class:'row wrap'},h('button',{class:'sm',text:'Download spreadsheet (CSV)',onclick:function(){
+    var lines=[['Date','Description','Category','Event','Debit (out)','Credit (in)','Balance','E-transfer ref','Receipt #','Notes']];
+    show.forEach(function(x){ lines.push([x.entry_date,x.description,x.category,x.event_name||'',x.debit>0?Number(x.debit).toFixed(2):'',x.credit>0?Number(x.credit).toFixed(2):'',x._bal.toFixed(2),x.reference||'',x.receipt_ref||'',x.note||'']); });
+    var blob=new Blob([lines.map(function(l){return l.map(csvCell).join(',')}).join('\n')],{type:'text/csv'});
+    var a=h('a',{href:URL.createObjectURL(blob),download:'chapter-ledger-'+(S.fy==='all'?'all':S.fy)+'.csv'}); document.body.appendChild(a); a.click(); a.remove(); }}),
+    C.SHEET_URL?h('a',{href:C.SHEET_URL,target:'_blank',rel:'noopener'},h('button',{class:'sm',text:'Open Google Sheet'})):null);
+  main.appendChild(btns);
+  if(!show.length){ main.appendChild(h('div',{class:'sub',text:'No entries yet.'})); return; }
+  var tb=h('tbody');
+  show.slice().reverse().forEach(function(x){
+    var isRev=!!x.reverses, done=reversed[x.id];
+    tb.appendChild(h('tr',null,
+      h('td',null,x.entry_date.slice(5)),
+      h('td',null,h('div',{text:x.description}),h('div',{class:'sub',text:[x.category,x.receipt_ref,x.reference].filter(Boolean).join(' · ')}),
+        (quaestor&&!isRev&&!done)?h('button',{class:'sm',style:'margin-top:4px',text:'Reverse',onclick:function(){
+          var why=h('textarea',{placeholder:'Why is this being reversed? (required)'});
+          modal('Reverse this entry','Adds an opposite entry. The original stays in the ledger.',why,'Reverse',async function(close){
+            var q=await sb.rpc('reverse_entry',{p_id:x.id,p_reason:why.value}); if(q.error) throw q.error; close(); toast('Reversed'); render(); }); }}):null,
+        done?h('div',{class:'sub',text:'Reversed'}):null),
+      h('td',{class:'n out',text:x.debit>0?money(x.debit):''}),
+      h('td',{class:'n in',text:x.credit>0?money(x.credit):''}),
+      h('td',{class:'n',text:money(x._bal)}))); });
+  main.appendChild(h('div',{class:'card scroll'},h('table',null,
+    h('thead',null,h('tr',null,h('th',{text:'Date'}),h('th',{text:'Entry'}),h('th',{class:'n',text:'Out'}),h('th',{class:'n',text:'In'}),h('th',{class:'n',text:'Balance'}))),tb))); }
+
+/* ---------- CONSUL: people ---------- */
+async function viewPeople(){
+  var r=await sb.from('profiles').select('*').order('created_at');
+  if(r.error) return fail(r.error);
+  var pend=r.data.filter(function(p){return !p.active}), act=r.data.filter(function(p){return p.active});
+  main.appendChild(h('h2',{text:'Accounts waiting for approval ('+pend.length+')'}));
+  if(!pend.length) main.appendChild(h('div',{class:'sub',text:'No one is waiting.'}));
+  pend.forEach(function(p){
+    var sel=h('select',null,opts(POS.map(function(x){return x[0]}),p.requested_position||'Member'));
+    main.appendChild(h('div',{class:'card'},
+      h('b',{text:p.full_name||p.email}),h('div',{class:'sub',text:p.email+' · asked for '+(p.requested_position||'—')}),
+      field('Give them this position',sel),
+      h('button',{class:'ok',text:'Approve',onclick:async function(){
+        try{ await assign(p,sel.value,act); toast(p.full_name+' approved as '+sel.value); render(); }catch(e){fail(e)} }}),
+      h('button',{class:'sm',text:'Not now',onclick:function(){toast('Left waiting')}}))); });
+  main.appendChild(h('h2',{text:'Current officers and members'}));
+  act.forEach(function(p){
+    var me=p.id===S.user.id;
+    main.appendChild(h('div',{class:'card'},
+      h('div',{class:'row'},h('div',null,h('b',{text:p.full_name}),h('div',{class:'sub',text:p.email})),h('span',{class:'tag',text:p.position_name||'—'})),
+      me?h('div',{class:'sub',text:'You'}):h('button',{class:'sm',text:'Hand over this position (remove access)',onclick:function(){
+        modal('Hand over '+(p.position_name||'position'),p.full_name+' loses access right away. The new person signs up, asks for this position, and you approve them. Nothing in the ledger changes.',h('div'),'Remove access',async function(close){
+          var q=await sb.from('profiles').update({active:false,position_name:null,role:'member'}).eq('id',p.id); if(q.error) throw q.error; close(); toast('Access removed'); render(); }); }}))); }); }
+
+// Approve a person. Officer positions have ONE holder: whoever held it before loses access (this is the handover).
+async function assign(p,position,active){
+  var role=ROLE_OF[position]; if(!role) throw new Error('Pick a position');
+  var single=['Member','Alumni'].indexOf(position)<0;
+  if(single){
+    var prev=active.filter(function(a){return a.position_name===position&&a.id!==p.id});
+    for(var i=0;i<prev.length;i++){
+      if(prev[i].id===S.user.id) throw new Error('You hold '+position+' yourself. Hand it over from your own account first.');
+      var u=await sb.from('profiles').update({active:false,position_name:null,role:'member'}).eq('id',prev[i].id); if(u.error) throw u.error; } }
+  var q=await sb.from('profiles').update({position_name:position,role:role,active:true}).eq('id',p.id);
+  if(q.error) throw q.error; }
+})();
+</script>
+</body>
+</html>
