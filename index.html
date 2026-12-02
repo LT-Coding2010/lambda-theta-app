@@ -8,11 +8,24 @@
 <meta name="apple-mobile-web-app-title" content="ΛΘ Chapter">
 <link rel="manifest" href="manifest.json">
 <title>ΛΘ Chapter</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-:root{--bg:#0b1018;--card:#131b28;--line:#243044;--tx:#e9eef6;--dim:#8d9bb0;--blue:#2f6fed;--lb:#7fa8ff;--ok:#3ecf8e;--bad:#f28b82;--gold:#f0c36a}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;min-height:100vh}
-#app{max-width:560px;margin:0 auto;padding:16px 16px 96px}
+:root{--bg:#000;--card:rgba(16,22,32,.72);--line:rgba(190,205,225,.14);--tx:#E8ECF2;--dim:#8A94A3;--blue:#2F6FED;--lb:#7FA8FF;--ok:#4CC38A;--bad:#E5646E;--gold:#f0c36a}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;overflow-x:hidden}
+#app{max-width:560px;margin:0 auto;padding:16px 16px 96px;position:relative;z-index:1}
+#app>*{position:relative;z-index:1}#app>.wm{position:absolute;z-index:0;pointer-events:none}
+h1,h2{font-family:Sora,Inter,sans-serif}
+.wlc{display:flex;flex-direction:column;align-items:center;text-align:center}
+.wlc .k1{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#9AA5B5;margin-top:34px}.wlc .k2{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#7C8796;margin-top:8px}
+.wlc .bigseal{width:280px;height:280px;max-width:80vw;max-height:80vw;border-radius:999px;margin:14px 0 10px;opacity:.6;filter:grayscale(1) brightness(1.3) contrast(1.05);box-shadow:0 0 90px rgba(201,208,218,.14)}
+.wlc .fr{display:flex;justify-content:center;gap:8px}.wlc .fr img{width:38px;height:51px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px rgba(201,208,218,.5)}
+.wlc h1.big{margin:26px 0 8px;font-family:Sora,sans-serif;font-weight:700;font-size:46px;line-height:1.04;letter-spacing:-.02em;text-align:left;align-self:flex-start;background:linear-gradient(180deg,#F4F7FB 20%,#97A1B0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wlc h1.big span{font-family:Inter,sans-serif;letter-spacing:.04em}
+.wlc p{align-self:flex-start;margin:0 0 10px;font-size:15px;line-height:1.5;color:#A7B0BE;text-align:left}
+.wlc+.card{width:100%}
+nav{z-index:5}.seal{width:38px;height:38px;border-radius:50%;flex:none}
+.founders{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}.founders img{height:84px;width:auto;border-radius:10px;border:1px solid var(--line);flex:none;background:#0d141f}
 h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:18px 0 8px}
 .sub{color:var(--dim);font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
@@ -31,7 +44,7 @@ button:disabled{opacity:.5}
 .t-pending,.t-asked{color:var(--gold);border-color:#6b5a2c}.t-approved{color:var(--lb);border-color:#2b4a85}
 .t-paid{color:var(--ok);border-color:#1f6f4d}.t-rejected{color:var(--bad);border-color:#7a2f2f}
 .note{font-size:13px;padding:10px 12px;border-radius:12px;background:#0d141f;border:1px solid var(--line)}
-nav{position:fixed;left:0;right:0;bottom:0;background:#0b1018ee;border-top:1px solid var(--line);display:flex;justify-content:safe center;overflow-x:auto;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);border-top:1px solid var(--line);display:flex;justify-content:safe center;overflow-x:auto;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
 nav button{flex:1 0 auto;min-width:58px;max-width:110px;background:none;border:0;color:var(--dim);font-size:13px;padding:8px 2px}
 nav button.on{color:var(--lb);font-weight:700}
 .mini{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
@@ -42,12 +55,20 @@ th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .in{color:var(--ok)}.out{color:var(--bad)}
 .overlay{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:20}
-.sheet{background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:88vh;overflow:auto}
+.sheet{background:#0B111A;border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:88vh;overflow:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#223049;border:1px solid var(--line);padding:11px 16px;border-radius:12px;z-index:30;max-width:90%}
 .toast.err{background:#4a2020;border-color:#7a2f2f}
 .scroll{overflow-x:auto}
 a{color:var(--lb)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal button{min-height:46px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:0;font-size:14px;border-radius:10px}.cal button.on{background:var(--blue);border-color:var(--blue)}.cal button.tod{border-color:var(--lb)}.cal i{font-style:normal;font-size:9px;line-height:1;color:var(--gold)}
+body.alum{--bg:#FBF7EE;--card:#fff;--line:#E7DDC4;--tx:#2A2417;--dim:#6B6350;--lb:#9A7420;--blue:#B8902F;--ok:#2f8a5c;--bad:#b4474f;--gold:#9A7420}
+body.alum input,body.alum select,body.alum textarea,body.alum .note{background:#fff;border-color:#D9CDAE;color:#2A2417}
+body.alum button{background:#fff;border-color:#D9CDAE;color:#6B5416}body.alum button.p{background:#B8902F;border-color:#B8902F;color:#fff}
+body.alum button.ok{background:#2f8a5c;border-color:#2f8a5c;color:#fff}body.alum button.bad{background:#b4474f;border-color:#b4474f;color:#fff}
+body.alum nav{background:rgba(251,247,238,.95);border-top-color:#E7DDC4}body.alum nav button{background:none;border:0;color:#8A7F63}body.alum nav button.on{color:#9A7420}
+body.alum .sheet{background:#FFFDF7;color:#2A2417;border-top-color:#E7DDC4}body.alum .overlay{background:rgba(42,36,23,.4)}
+body.alum .toast{background:#2A2417;color:#FBF7EE;border-color:#B8902F}body.alum .cal button.on{color:#fff}
+body.alum .card{box-shadow:0 1px 2px rgba(120,90,20,.06)}body.alum .founders img{background:#fff}
 </style>
 </head>
 <body>
@@ -117,14 +138,15 @@ var main; // current view container
 function canSubmit(p){ return p&&p.active&&p.position_name&&['Member','Alumni'].indexOf(p.position_name)<0; }
 function tabsFor(p){
   if(!p||!p.active) return [];
-  var t=[], r=p.role, inChat=['president','vp','quaestor','exec','ac'].indexOf(r)>=0, member=!!p.position_name&&p.position_name!=='Alumni';
+  var t=[['todo','To do']], r=p.role, holder=['president','vp','quaestor','exec','ac'].indexOf(r)>=0, member=!!p.position_name&&p.position_name!=='Alumni';
   if(canSubmit(p)) t.push(['receipts','Receipts']);
   if(r==='quaestor') t.push(['approve','Approve'],['pay','Pay'],['revenue','Revenue'],['dues','Dues'],['budgets','Budgets'],['ledger','Ledger']);
   else if(r==='president') t.push(['ledger','Ledger'],['dues','Dues'],['budgets','Budgets'],['people','People']);
   t.push(['calendar','Calendar']);
-  if(member) t.push(['wall','Wall']);
-  if(inChat) t.push(['chat','Chat']);
+  if(member) t.push(['wall','Wall'],['chat','Chat']);
+  if(holder) t.push(['reports','Reports']);
   if(r==='alumni'||canPostBlog(p)) t.push(['blog',r==='alumni'?'Blog':'Alumni blog']);
+  t.push(['directory','Directory']);
   if(r==='alumni'||r==='president') t.push(['give','Give']);
   if(member&&r!=='quaestor'&&r!=='president') t.push(['dues','My dues']);
   return t; }
@@ -138,7 +160,7 @@ async function setSession(sess){
     if(!sess){ S.user=null; S.profile=null; return render(); }
     if(S.user&&S.user.id===sess.user.id&&S.profile) return;
     S.user=sess.user; await loadProfile();
-    var tabs=tabsFor(S.profile), pref={quaestor:'approve',president:'people'}[S.profile.role];
+    var tabs=tabsFor(S.profile), pref='todo';
     S.tab=tabs.some(function(t){return t[0]===pref})?pref:(tabs.length?tabs[0][0]:null); render();
   }catch(e){ fail(e); } }
 sb.auth.getSession().then(function(r){ setSession(r.data.session); });
@@ -148,17 +170,37 @@ function render(){
   if(S.timer){ clearInterval(S.timer); S.timer=null; }
   appEl.innerHTML='';
   var old=document.querySelector('nav'); if(old) old.remove();
+  var isAlum=!!(S.user&&S.profile&&S.profile.active&&S.profile.role==='alumni');
+  document.body.classList.toggle('alum',isAlum);
+  var tc=document.querySelector('meta[name=theme-color]'); if(tc) tc.setAttribute('content',isAlum?'#FBF7EE':'#000000');
   if(!S.user) return viewAuth();
   if(!S.profile||!S.profile.active) return viewPending();
   var tabs=tabsFor(S.profile);
+  var wmk=watermarkFor(isAlum,S.tab); if(wmk) appEl.appendChild(wmk);
   appEl.appendChild(h('div',{class:'row'},
-    h('div',null,h('h1',{text:'ΛΘ Chapter'}),h('div',{class:'sub',text:S.profile.full_name+' · '+(S.profile.position_name||'')})),
+    h('div',{class:'row',style:'justify-content:flex-start;gap:10px'},h('img',{class:'seal',src:'images/sigma-chi-seal-1855.png',alt:''}),h('div',null,h('h1',{text:'ΛΘ Chapter'}),h('div',{class:'sub',text:S.profile.full_name+' · '+(S.profile.position_name||'')}))),
     h('button',{class:'sm',text:'Sign out',onclick:function(){sb.auth.signOut()}})));
   main=h('div'); appEl.appendChild(main);
   var nav=h('nav'); tabs.forEach(function(t){ nav.appendChild(h('button',{class:S.tab===t[0]?'on':'',text:t[1],onclick:function(){S.tab=t[0];S.edit=null;S.chargeId=null;render()}})); });
   if(tabs.length>1) document.body.appendChild(nav);
-  var V={home:viewHome,receipts:viewReceipts,approve:viewApprove,pay:viewPay,revenue:viewRevenue,dues:viewDues,calendar:viewCalendar,wall:viewWall,chat:viewChat,blog:viewBlog,give:viewGive,budgets:viewBudgets,ledger:viewLedger,people:viewPeople};
+  var V={home:viewHome,receipts:viewReceipts,approve:viewApprove,pay:viewPay,revenue:viewRevenue,dues:viewDues,calendar:viewCalendar,wall:viewWall,chat:viewChat,todo:viewTodo,reports:viewReports,directory:viewDirectory,blog:viewBlog,give:viewGive,budgets:viewBudgets,ledger:viewLedger,people:viewPeople};
   (V[S.tab]||viewHome)(); }
+
+/* Watermarks and welcome header: same sizes, positions and fading as the demo */
+function watermarkFor(alum,tab){
+  var SEAL='images/sigma-chi-seal-1855.png', CREST='images/sigma-chi-crest.png', st=null, src=SEAL;
+  if(alum){ if(tab!=='todo') return null; st='right:-70px;top:20px;width:230px;height:230px;border-radius:999px;opacity:.1;filter:sepia(1) saturate(2.5)'; }
+  else if(tab==='todo'){ st='left:50%;margin-left:-150px;top:250px;width:300px;height:300px;border-radius:999px;opacity:.3;filter:grayscale(1) brightness(1.35) contrast(1.05);box-shadow:0 0 90px rgba(201,208,218,.12)'; }
+  else if(tab==='calendar'||tab==='wall'||tab==='chat'){ src=CREST; st='left:50%;margin-left:-135px;top:215px;width:270px;opacity:.7'; }
+  else return null;
+  return h('img',{class:'wm',src:src,alt:'',style:st}); }
+var FOUNDERS=['Runkle','Jordan','Scobey','Cooper','Caldwell','Lockwood','Bell'];
+function welcomeHead(){
+  var fr=h('div',{class:'fr'}); FOUNDERS.forEach(function(n,i){ fr.appendChild(h('img',{src:'images/founder-'+(i+1)+'.png',alt:n})); });
+  var t=h('h1',{class:'big'}); t.appendChild(h('span',{text:'ΛΘ'})); t.appendChild(document.createElement('br')); t.appendChild(document.createTextNode('Chapter'));
+  return h('div',{class:'wlc'},h('span',{class:'k1',text:'Sigma Chi'}),h('span',{class:'k2',text:'In hoc signo vinces'}),
+    h('img',{class:'bigseal',src:'images/sigma-chi-seal-1855.png',alt:'Sigma Chi seal, 1855'}),fr,t,
+    h('p',{text:'Events, receipts, announcements and the chapter calendar in one place.'})); }
 
 function viewAuth(){
   var up=S.authMode==='signup';
@@ -183,7 +225,7 @@ function viewAuth(){
     }catch(e){ msg.textContent=e.message; msg.style.display='block'; }
     go.disabled=false; }});
   appEl.appendChild(h('div',null,
-    h('h1',{text:'ΛΘ Chapter'}),h('div',{class:'sub',text:'Receipts, revenue and the chapter ledger'}),
+    welcomeHead(),
     h('div',{class:'card'},
       up?field('Your name',nm):null, field('Email',email), field('Password',pw),
       up?field('Position you hold',ps):null,
@@ -192,7 +234,7 @@ function viewAuth(){
       h('button',{class:'sm',text:up?'I already have an account':'Create an account',onclick:function(){S.authMode=up?'signin':'signup';render()}}))));
 }
 function viewPending(){
-  appEl.appendChild(h('div',null,h('h1',{text:'Almost there'}),
+  appEl.appendChild(h('div',null,welcomeHead(),h('h1',{text:'Almost there'}),
     h('div',{class:'card'},h('b',{text:'Waiting for the Consul to approve your account.'}),
       h('div',{class:'sub',text:'You asked for: '+((S.profile&&S.profile.requested_position)||'—')+'. Check back soon.'}),
       h('div',{class:'row wrap'},
@@ -611,7 +653,7 @@ async function newCharge(){
     if(q.error) throw q.error; close(); toast('Charge created'); render(); }); }
 
 /* ---------- CALENDAR AND RSVPs ---------- */
-var AUD={everyone:'Everyone, including alumni',members:'Members',officers:'Officers only'};
+var AUD={everyone:'Everyone, including alumni',members:'Members',officers:'Officers only',alumni:'Alumni only'};
 var ANS={going:'Going',maybe:'Maybe',no:"Can't go"};
 var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function p2(n){ return String(n).padStart(2,'0'); }
@@ -622,7 +664,7 @@ function fmtWhen(e){
   var t=s.toLocaleString('en-CA',o);
   if(e.ends_at){ var n=new Date(e.ends_at); t+=' to '+(dkey(n)===dkey(s)?n.toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'}):n.toLocaleString('en-CA',o)); }
   return t; }
-function canCreateEvent(){ return ['president','vp','quaestor','exec'].indexOf(S.profile.role)>=0; }
+function canCreateEvent(){ return ['president','vp','quaestor','exec','alumni'].indexOf(S.profile.role)>=0; }
 function canEditEvent(e){ return e.created_by===S.user.id||['president','vp'].indexOf(S.profile.role)>=0; }
 function icsEsc(t){ return String(t==null?'':t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
 function icsTime(iso){ return new Date(iso).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''); }
@@ -639,7 +681,8 @@ function eventForm(e){
   var en=h('input',{type:'datetime-local',value:e&&e.ends_at?toLocalInput(e.ends_at):''});
   var loc=h('input',{type:'text',placeholder:'Optional',value:e&&e.location?e.location:''});
   var ds=h('textarea',{placeholder:'Optional: dress code, what to bring…'}); ds.value=e&&e.description?e.description:'';
-  var aud=h('select',null,Object.keys(AUD).map(function(k){ var o=h('option',{value:k,text:AUD[k]}); if(k===(e?e.audience:'members')) o.selected=true; return o; }));
+  var keys=(S.profile.role==='alumni'||(e&&e.audience==='alumni'))?['alumni']:['everyone','members','officers'];
+  var aud=h('select',null,keys.map(function(k){ var o=h('option',{value:k,text:AUD[k]}); if(k===(e?e.audience:(keys[0]==='alumni'?'alumni':'members'))) o.selected=true; return o; }));
   modal(e?'Edit event':'New event','Everyone who can see it can answer Going, Maybe or Can\u2019t go.',h('div',null,field('Title',title),field('Starts',st),field('Ends (optional)',en),field('Where',loc),field('Details',ds),field('Who can see it',aud)),e?'Save changes':'Add to calendar',async function(close){
     if(!title.value.trim()) throw new Error('Give the event a title');
     if(!st.value) throw new Error('Pick a start time');
@@ -724,6 +767,7 @@ async function viewChat(){
   var role=S.profile.role, rooms=[];
   if(['president','vp','quaestor','exec'].indexOf(role)>=0) rooms.push(['exec','Exec chat']);
   if(['president','vp','ac'].indexOf(role)>=0) rooms.push(['ac','AC chat']);
+  if(role!=='alumni') rooms.push(['everyone','Everyone chat']);
   if(!rooms.length) return main.appendChild(h('div',{class:'card'},h('b',{text:'No chat for your position'})));
   if(!S.room||!rooms.some(function(r){return r[0]===S.room})) S.room=rooms[0][0];
   var room=S.room, org=isOrganiser();
@@ -737,21 +781,24 @@ async function viewChat(){
     var q=await sb.rpc('post_message',{p_room:room,p_body:v}); send.disabled=false;
     if(q.error){ fail(q.error); return load(); } box.value=''; load(); }});
   var composer=h('div',{class:'card'},box,send), mutedNote=h('div',{class:'note',style:'border-color:#6b5a2c;color:var(--gold)',text:'This chat is muted. Only the Consul, Pro-Consul and Annotator can post.'});
-  var state={muted:false};
+  var state={muted:false}, rx={}, EMOJI=['\ud83d\udd25','\ud83d\ude02','\ud83e\udd91','\u2764\ufe0f','\ud83d\ude18'];
   function msgCard(m,showPin){
     var mine=m.user_id===S.user.id;
     return h('div',{class:'card',style:'padding:10px 12px;gap:4px'+(m.pinned?';border-color:#6b5a2c':'')},
       h('div',{class:'row'},h('span',{class:'sub'},h('b',{text:m.user_name}),' · '+(m.position_name||'')+' · '+stamp(m.created_at)),m.pinned?h('span',{class:'tag t-asked',text:'Pinned'}):null),
       h('div',{style:'white-space:pre-wrap;word-break:break-word'},linkify(m.body)),
+      h('div',{class:'row wrap',style:'justify-content:flex-start;gap:4px'},EMOJI.map(function(e){ var c=(rx[m.id]&&rx[m.id][e])||{n:0,mine:false};
+        return h('button',{class:'sm'+(c.mine?' p':''),style:'min-height:28px;padding:2px 8px'+(c.n||c.mine?'':';opacity:.55'),text:e+(c.n?' '+c.n:''),onclick:async function(){ var q=await sb.rpc('toggle_reaction',{p_message_id:m.id,p_emoji:e}); if(q.error) return fail(q.error); load(); }}); })),
       (org||mine)?h('div',{class:'row wrap',style:'justify-content:flex-start'},
         org?h('button',{class:'sm',text:m.pinned?'Unpin':'Pin',onclick:async function(){ var q=await sb.rpc('pin_message',{p_id:m.id,p_pinned:!m.pinned}); if(q.error) return fail(q.error); load(); }}):null,
         h('button',{class:'sm',text:'Delete',onclick:async function(){ var q=await sb.rpc('delete_message',{p_id:m.id}); if(q.error) return fail(q.error); load(); }})):null); }
   async function load(){
     if(!document.body.contains(listEl)) return;
-    var res=await Promise.all([sb.from('chat_rooms').select('*').eq('room',room).maybeSingle(),sb.from('messages').select('*').eq('room',room).order('id',{ascending:false}).limit(100),sb.from('messages').select('*').eq('room',room).eq('pinned',true).order('id')]);
+    var res=await Promise.all([sb.from('chat_rooms').select('*').eq('room',room).maybeSingle(),sb.from('messages').select('*').eq('room',room).order('id',{ascending:false}).limit(100),sb.from('messages').select('*').eq('room',room).eq('pinned',true).order('id'),sb.from('message_reactions').select('message_id,emoji,user_id')]);
     for(var i=0;i<res.length;i++) if(res[i].error) return fail(res[i].error);
-    state.muted=!!(res[0].data&&res[0].data.muted);
-    head.innerHTML=''; head.appendChild(h('h2',{text:room==='exec'?'Exec chat':'AC chat',style:'margin:0'}));
+    state.muted=!!(res[0].data&&res[0].data.muted); rx={};
+    (res[3].data||[]).forEach(function(x){ var o=(rx[x.message_id]=rx[x.message_id]||{}); var c=(o[x.emoji]=o[x.emoji]||{n:0,mine:false}); c.n++; if(x.user_id===S.user.id) c.mine=true; });
+    head.innerHTML=''; head.appendChild(h('h2',{text:rooms.filter(function(r){return r[0]===room})[0][1],style:'margin:0'}));
     if(org) head.appendChild(h('button',{class:'sm'+(state.muted?' p':''),text:state.muted?'Unmute chat':'Mute chat',onclick:function(){
       if(state.muted){ sb.rpc('set_chat_muted',{p_room:room,p_muted:false}).then(function(q){ if(q.error) return fail(q.error); toast('Chat unmuted'); load(); }); return; }
       modal('Mute this chat?','Nobody in this chat can message unless you unmute it. Only the Consul, Pro-Consul and Annotator can still post.',h('div'),'Mute for everyone',async function(close){
@@ -796,8 +843,10 @@ async function whoVoted(p){
 async function viewWall(){
   var role=S.profile.role, canPost=['president','vp','quaestor','exec'].indexOf(role)>=0, org=isOrganiser();
   var res=await Promise.all([sb.from('announcements').select('*').order('id',{ascending:false}).limit(30),sb.from('polls').select('*').order('id',{ascending:false}).limit(30),
-    sb.from('poll_votes').select('poll_id,option_idx').eq('user_id',S.user.id),sb.rpc('poll_results')]);
-  for(var i=0;i<res.length;i++) if(res[i].error) return fail(res[i].error);
+    sb.from('poll_votes').select('poll_id,option_idx').eq('user_id',S.user.id),sb.rpc('poll_results'),sb.from('announcement_reactions').select('announcement_id,emoji,user_id')]);
+  for(var i=0;i<4;i++) if(res[i].error) return fail(res[i].error);
+  var arx={}; (res[4]&&res[4].data||[]).forEach(function(x){ var o=(arx[x.announcement_id]=arx[x.announcement_id]||{}); var c=(o[x.emoji]=o[x.emoji]||{n:0,mine:false}); c.n++; if(x.user_id===S.user.id) c.mine=true; });
+  var AEMO=['\ud83d\udd25','\ud83d\ude02','\ud83e\udd91','\u2764\ufe0f','\ud83d\ude18'];
   var anns=(res[0].data||[]).slice().sort(function(a,b){return (b.pinned-a.pinned)||(b.id-a.id)}), polls=res[1].data||[], my={}, tot={};
   (res[2].data||[]).forEach(function(v){ my[v.poll_id]=v.option_idx; });
   (res[3].data||[]).forEach(function(r){ (tot[r.poll_id]=tot[r.poll_id]||{})[r.option_idx]=Number(r.votes); });
@@ -808,6 +857,8 @@ async function viewWall(){
       h('div',{class:'row'},h('b',{text:a.title}),a.pinned?h('span',{class:'tag t-asked',text:'Pinned'}):null),
       a.body?h('div',{style:'white-space:pre-wrap;word-break:break-word'},linkify(a.body)):null,
       h('div',{class:'sub',text:(a.creator_name||'')+' · '+stamp(a.created_at)}),
+      h('div',{class:'row wrap',style:'justify-content:flex-start;gap:4px'},AEMO.map(function(e){ var c=(arx[a.id]&&arx[a.id][e])||{n:0,mine:false};
+        return h('button',{class:'sm'+(c.mine?' p':''),style:'min-height:28px;padding:2px 8px'+(c.n||c.mine?'':';opacity:.55'),text:e+(c.n?' '+c.n:''),onclick:async function(){ var q=await sb.rpc('toggle_announcement_reaction',{p_announcement_id:a.id,p_emoji:e}); if(q.error) return fail(q.error); render(); }}); })),
       (org||a.created_by===S.user.id)?h('div',{class:'row wrap',style:'justify-content:flex-start'},
         org?h('button',{class:'sm',text:a.pinned?'Unpin':'Pin to top',onclick:async function(){ var q=await sb.rpc('pin_announcement',{p_id:a.id,p_pinned:!a.pinned}); if(q.error) return fail(q.error); render(); }}):null,
         h('button',{class:'sm',text:'Remove',onclick:async function(){ var q=await sb.rpc('remove_announcement',{p_id:a.id}); if(q.error) return fail(q.error); render(); }})):null)); });
@@ -895,6 +946,90 @@ async function viewGive(){
         modal(g[1],'Alumni see this on the Give page. A link becomes a button; anything else is shown as text.',inp,'Save',async function(close){
           var q=await sb.rpc('set_give',{p_key:g[0],p_value:inp.value}); if(q.error) throw q.error; close(); toast('Saved'); render(); }); }}):null)); }); }
 
+/* ---------- TO DO (reminders) ---------- */
+async function viewTodo(){
+  var role=S.profile.role, member=role!=='alumni', holder=['president','vp','quaestor','exec','ac'].indexOf(role)>=0, uid=S.user.id;
+  main.appendChild(h('h2',{text:'To do'}));
+  var box=h('div',null,h('div',{class:'sub',text:'Checking…'})); main.appendChild(box);
+  var items=[], now=new Date(), nowIso=now.toISOString(), in3=new Date(now.getTime()+3*86400000).toISOString();
+  function ok(r){ return r&&!r.error&&r.data; }
+  var jobs=[];
+  jobs.push(Promise.all([sb.from('events').select('id,title,starts_at,cancelled').eq('cancelled',false).gte('starts_at',nowIso).lte('starts_at',in3),sb.from('rsvps').select('event_id').eq('user_id',uid)]).then(function(r){
+    if(!ok(r[0])) return; var done={}; (ok(r[1])?r[1].data:[]).forEach(function(x){done[x.event_id]=1});
+    r[0].data.forEach(function(e){ if(!done[e.id]) items.push({text:'Answer Going / Maybe: '+e.title+' ('+new Date(e.starts_at).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'})+')',tab:'calendar'}); }); }));
+  if(member) jobs.push(sb.from('dues').select('amount,status,charges(due_date)').eq('member_id',uid).eq('status','unpaid').then(function(r){
+    if(!ok(r)||!r.data.length) return; var sum=0,over=0; r.data.forEach(function(d){ sum+=Number(d.amount); if(d.charges&&d.charges.due_date&&d.charges.due_date<todayStr()) over++; });
+    items.push({text:'You owe '+money(sum)+' in dues'+(over?' ('+over+' overdue)':''),tab:'dues',urgent:over>0}); }));
+  if(member) jobs.push(Promise.all([sb.from('polls').select('id,question,closes_at').eq('closed',false),sb.from('poll_votes').select('poll_id').eq('user_id',uid)]).then(function(r){
+    if(!ok(r[0])) return; var voted={}; (ok(r[1])?r[1].data:[]).forEach(function(v){voted[v.poll_id]=1});
+    r[0].data.forEach(function(p){ if(!voted[p.id]&&!(p.closes_at&&new Date(p.closes_at)<=now)) items.push({text:'Vote: '+p.question,tab:'wall'}); }); }));
+  if(holder) jobs.push(sb.rpc('current_week').then(function(w){ if(!ok(w)) return;
+    return sb.from('weekly_reports').select('week_start').eq('user_id',uid).eq('week_start',w.data).then(function(r){
+      if(ok(r)&&!r.data.length) items.push({text:'Mark your weekly report as submitted',tab:'reports'}); }); }));
+  if(role==='quaestor'){
+    jobs.push(sb.from('receipts').select('id').eq('status','pending').then(function(r){ if(ok(r)&&r.data.length) items.push({text:r.data.length+' receipt'+(r.data.length>1?'s':'')+' waiting for approval',tab:'approve',urgent:true}); }));
+    jobs.push(sb.from('receipts').select('id').eq('status','approved').then(function(r){ if(ok(r)&&r.data.length) items.push({text:r.data.length+' approved receipt'+(r.data.length>1?'s':'')+' to pay by e-transfer',tab:'pay'}); }));
+    jobs.push(sb.from('dues').select('id').eq('status','submitted').then(function(r){ if(ok(r)&&r.data.length) items.push({text:r.data.length+' dues screenshot'+(r.data.length>1?'s':'')+' to check',tab:'dues',urgent:true}); })); }
+  if(role==='president'){
+    jobs.push(sb.from('profiles').select('id').eq('active',false).then(function(r){ if(ok(r)&&r.data.length) items.push({text:r.data.length+' account'+(r.data.length>1?'s':'')+' waiting for your approval',tab:'people',urgent:true}); }));
+    jobs.push(sb.from('blog_posts').select('id').eq('status','pending').then(function(r){ if(ok(r)&&r.data.length) items.push({text:r.data.length+' alumni post'+(r.data.length>1?'s':'')+' waiting for your approval',tab:'blog'}); })); }
+  if(role==='president'||role==='vp') jobs.push(sb.rpc('report_status',{p_week:null}).then(function(r){ if(!ok(r)) return; var miss=r.data.filter(function(x){return !x.submitted_at}).length; if(miss) items.push({text:miss+' position'+(miss>1?'s have':' has')+' not filed this week’s report',tab:'reports'}); }));
+  await Promise.all(jobs.map(function(p){ return Promise.resolve(p).catch(function(){}); }));
+  box.innerHTML='';
+  items.sort(function(a,b){return (b.urgent?1:0)-(a.urgent?1:0)});
+  if(!items.length) box.appendChild(h('div',{class:'card'},h('b',{text:'You’re all caught up ✓'}),h('div',{class:'sub',text:'Nothing needs you right now.'})));
+  items.forEach(function(i){ box.appendChild(h('div',{class:'card',style:i.urgent?'border-color:#6b5a2c':''},h('div',{class:'row'},h('span',{text:i.text}),h('button',{class:'sm',text:'Open',onclick:function(){S.tab=i.tab;S.edit=null;S.chargeId=null;render();}})))); }); }
+
+/* ---------- WEEKLY REPORTS ---------- */
+async function viewReports(){
+  var org=isOrganiser(), uid=S.user.id;
+  var res=await Promise.all([sb.rpc('current_week'),sb.from('weekly_reports').select('week_start').eq('user_id',uid).order('week_start',{ascending:false}).limit(8),org?sb.rpc('report_status',{p_week:null}):Promise.resolve({data:[]})]);
+  for(var i=0;i<res.length;i++) if(res[i].error) return fail(res[i].error);
+  var week=res[0].data, mine=(res[1].data||[]).map(function(r){return r.week_start}), done=mine.indexOf(week)>=0;
+  main.appendChild(h('h2',{text:'Weekly report'}));
+  main.appendChild(h('div',{class:'card'},
+    h('b',{text:'Week of '+week}),
+    h('div',{class:'sub',text:done?'You marked this week’s report as submitted ✓':'Submit your report the way the Consul asked (form or link in the exec chat), then tap the button.'}),
+    h('button',{class:done?'':'p',text:done?'Undo':'I submitted my report',onclick:async function(){ var q=await sb.rpc('mark_report',{p_submitted:!done}); if(q.error) return fail(q.error); toast(done?'Undone':'Thanks, marked as submitted'); render(); }})));
+  if(mine.length){ main.appendChild(h('div',{class:'sub',text:'Weeks you submitted: '+mine.join(', ')})); }
+  if(org){
+    var rows=res[2].data||[], miss=rows.filter(function(r){return !r.submitted_at});
+    main.appendChild(h('h2',{text:'This week: '+(rows.length-miss.length)+' of '+rows.length+' submitted'}));
+    if(miss.length) main.appendChild(h('div',{class:'note',style:'border-color:#7a2f2f;color:var(--bad)',text:'Missing: '+miss.map(function(r){return r.position_name+' ('+r.full_name+')'}).join(', ')}));
+    rows.forEach(function(r){ main.appendChild(h('div',{class:'card',style:'padding:10px 14px'},h('div',{class:'row'},h('div',null,h('b',{text:r.position_name}),h('div',{class:'sub',text:r.full_name})),r.submitted_at?h('span',{class:'tag t-paid',text:'Submitted'}):h('span',{class:'tag t-rejected',text:'Missing'})))); }); } }
+
+/* ---------- ALUMNI DIRECTORY + MOVE TO ALUMNI ---------- */
+function alumniForm(p,row){
+  row=row||{};
+  var nick=h('input',{type:'text',placeholder:'e.g. Sammy',value:row.nickname||''});
+  var yrs=h('input',{type:'text',placeholder:'e.g. 2021 to 2025',value:row.years_active||''});
+  var pos=h('textarea',{placeholder:'e.g. Social Chairman 2023, Consul 2024'}); pos.value=row.positions_held||(p.role==='alumni'?'':(p.position_name||''));
+  var ach=h('textarea',{placeholder:'Achievements, awards, notes'}); ach.value=row.achievements||'';
+  var name=p.full_name;
+  modal(p.role==='alumni'?'Alumni record: '+name:'Move '+name+' to alumni',p.role==='alumni'?'Everyone in the chapter can read this in the directory.':name+' becomes an alumnus right away and loses any officer position. Their ledger history is not touched.',
+    h('div',null,field('Nickname',nick),field('Years as an active',yrs),field('Positions held',pos),field('Achievements',ach)),'Save',async function(close){
+      var q=await sb.rpc('make_alumni',{p_user_id:p.user_id||p.id,p_nickname:nick.value,p_years:yrs.value,p_positions:pos.value,p_achievements:ach.value});
+      if(q.error) throw q.error; close(); toast('Saved'); render(); }); }
+
+async function viewDirectory(){
+  var consul=S.profile.role==='president';
+  var r=await sb.from('alumni_profiles').select('*').order('full_name'); if(r.error) return fail(r.error);
+  var rows=r.data||[];
+  main.appendChild(h('h2',{text:'Our founders (Sigma Chi, 1855)'}));
+  var fr=h('div',{class:'founders'}); for(var fi=1;fi<=7;fi++) fr.appendChild(h('img',{src:'images/founder-'+fi+'.png',alt:'Founder '+fi})); main.appendChild(fr);
+  main.appendChild(h('h2',{text:'Alumni directory'}));
+  var q=h('input',{type:'text',placeholder:'Search by name or nickname'}), list=h('div');
+  function draw(){ list.innerHTML=''; var t=q.value.trim().toLowerCase();
+    var f=rows.filter(function(x){ return !t||(x.full_name+' '+(x.nickname||'')).toLowerCase().indexOf(t)>=0; });
+    if(!f.length) list.appendChild(h('div',{class:'sub',text:rows.length?'No match.':'No alumni records yet.'+(consul?' Open People and tap Move to alumni.':'')}));
+    f.forEach(function(x){ list.appendChild(h('div',{class:'card'},
+      h('div',{class:'row'},h('b',{text:x.full_name}),x.nickname?h('span',{class:'tag',text:'“'+x.nickname+'”'}):null),
+      x.years_active?h('div',{class:'sub',text:'Active: '+x.years_active}):null,
+      x.positions_held?h('div',{class:'sub',text:'Positions: '+x.positions_held}):null,
+      x.achievements?h('div',{style:'white-space:pre-wrap',text:x.achievements}):null,
+      consul?h('button',{class:'sm',text:'Edit',onclick:function(){alumniForm({id:x.user_id,user_id:x.user_id,full_name:x.full_name,role:'alumni'},x)}}):null)); }); }
+  q.oninput=draw; main.appendChild(q); main.appendChild(list); draw(); }
+
 /* ---------- CONSUL: people ---------- */
 async function viewPeople(){
   var r=await sb.from('profiles').select('*').order('created_at');
@@ -915,9 +1050,11 @@ async function viewPeople(){
     var me=p.id===S.user.id;
     main.appendChild(h('div',{class:'card'},
       h('div',{class:'row'},h('div',null,h('b',{text:p.full_name}),h('div',{class:'sub',text:p.email})),h('span',{class:'tag',text:p.position_name||'—'})),
-      me?h('div',{class:'sub',text:'You'}):h('button',{class:'sm',text:'Hand over this position (remove access)',onclick:function(){
-        modal('Hand over '+(p.position_name||'position'),p.full_name+' loses access right away. The new person signs up, asks for this position, and you approve them. Nothing in the ledger changes.',h('div'),'Remove access',async function(close){
-          var q=await sb.from('profiles').update({active:false,position_name:null,role:'member'}).eq('id',p.id); if(q.error) throw q.error; close(); toast('Access removed'); render(); }); }}))); }); }
+      me?h('div',{class:'sub',text:'You'}):h('div',{class:'row wrap',style:'justify-content:flex-start'},
+        h('button',{class:'sm',text:p.role==='alumni'?'Edit alumni record':'Move to alumni',onclick:async function(){ var ar=await sb.from('alumni_profiles').select('*').eq('user_id',p.id).maybeSingle(); alumniForm(p,ar&&ar.data); }}),
+        p.role==='alumni'?null:h('button',{class:'sm',text:'Hand over this position (remove access)',onclick:function(){
+          modal('Hand over '+(p.position_name||'position'),p.full_name+' loses access right away. The new person signs up, asks for this position, and you approve them. Nothing in the ledger changes.',h('div'),'Remove access',async function(close){
+            var q=await sb.from('profiles').update({active:false,position_name:null,role:'member'}).eq('id',p.id); if(q.error) throw q.error; close(); toast('Access removed'); render(); }); }})))); }); }
 
 // Approve a person. Officer positions have ONE holder: whoever held it before loses access (this is the handover).
 async function assign(p,position,active){
