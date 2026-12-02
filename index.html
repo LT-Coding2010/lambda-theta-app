@@ -186,6 +186,24 @@ function render(){
   var V={home:viewHome,receipts:viewReceipts,approve:viewApprove,pay:viewPay,revenue:viewRevenue,dues:viewDues,calendar:viewCalendar,wall:viewWall,chat:viewChat,todo:viewTodo,reports:viewReports,directory:viewDirectory,blog:viewBlog,give:viewGive,budgets:viewBudgets,ledger:viewLedger,people:viewPeople};
   (V[S.tab]||viewHome)(); }
 
+/* Reactions: only emojis people used are shown, plus a React button. Hold a card to open the picker too. */
+var REACT_EMOJI=['\ud83d\udd25','\ud83d\ude02','\ud83e\udd91','\u2764\ufe0f','\ud83d\ude18'], OPEN_PICK={};
+function reactBar(key,counts,toggle){
+  var wrap=h('div',{style:'display:flex;flex-direction:column;gap:6px'}), chips=h('div',{class:'row wrap',style:'justify-content:flex-start;gap:4px'}), pick=h('div',{class:'row wrap',style:'justify-content:flex-start;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:14px;width:fit-content'});
+  REACT_EMOJI.forEach(function(e){ var c=counts[e]; if(c&&c.n) chips.appendChild(h('button',{class:'sm'+(c.mine?' p':''),style:'min-height:28px;padding:2px 9px',text:e+' '+c.n,onclick:function(){ toggle(e); }})); });
+  chips.appendChild(h('button',{class:'sm',style:'min-height:28px;padding:2px 10px',text:'\u263a React',onclick:function(){ flip(); }}));
+  REACT_EMOJI.forEach(function(e){ pick.appendChild(h('button',{style:'min-height:40px;min-width:40px;padding:2px 6px;font-size:22px;background:none;border:0',text:e,onclick:function(){ OPEN_PICK[key]=false; show(); toggle(e); }})); });
+  function show(){ pick.style.display=OPEN_PICK[key]?'flex':'none'; }
+  function flip(){ OPEN_PICK[key]=!OPEN_PICK[key]; show(); }
+  show(); wrap.appendChild(chips); wrap.appendChild(pick);
+  return {el:wrap,flip:flip}; }
+function holdToReact(card,flip){
+  var t=null,x=0,y=0; card.style.webkitTouchCallout='none';
+  function stop(){ if(t){ clearTimeout(t); t=null; } }
+  card.addEventListener('pointerdown',function(ev){ if(ev.target.closest&&ev.target.closest('button,a,input,textarea,select')) return; x=ev.clientX; y=ev.clientY; stop(); t=setTimeout(function(){ t=null; flip(); if(navigator.vibrate) try{navigator.vibrate(15)}catch(e){} },450); });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(n){ card.addEventListener(n,stop); });
+  card.addEventListener('pointermove',function(ev){ if(t&&(Math.abs(ev.clientX-x)>8||Math.abs(ev.clientY-y)>8)) stop(); }); }
+
 /* Watermarks and welcome header: same sizes, positions and fading as the demo */
 function watermarkFor(alum,tab){
   var SEAL='images/sigma-chi-seal-1855.png', CREST='images/sigma-chi-crest.png', st=null, src=SEAL;
@@ -784,14 +802,15 @@ async function viewChat(){
   var state={muted:false}, rx={}, EMOJI=['\ud83d\udd25','\ud83d\ude02','\ud83e\udd91','\u2764\ufe0f','\ud83d\ude18'];
   function msgCard(m,showPin){
     var mine=m.user_id===S.user.id;
-    return h('div',{class:'card',style:'padding:10px 12px;gap:4px'+(m.pinned?';border-color:#6b5a2c':'')},
+    var rb=reactBar('m'+m.id,rx[m.id]||{},function(e){ sb.rpc('toggle_reaction',{p_message_id:m.id,p_emoji:e}).then(function(q){ if(q.error) return fail(q.error); load(); }); });
+    var card=h('div',{class:'card',style:'padding:10px 12px;gap:4px'+(m.pinned?';border-color:#6b5a2c':'')},
       h('div',{class:'row'},h('span',{class:'sub'},h('b',{text:m.user_name}),' · '+(m.position_name||'')+' · '+stamp(m.created_at)),m.pinned?h('span',{class:'tag t-asked',text:'Pinned'}):null),
       h('div',{style:'white-space:pre-wrap;word-break:break-word'},linkify(m.body)),
-      h('div',{class:'row wrap',style:'justify-content:flex-start;gap:4px'},EMOJI.map(function(e){ var c=(rx[m.id]&&rx[m.id][e])||{n:0,mine:false};
-        return h('button',{class:'sm'+(c.mine?' p':''),style:'min-height:28px;padding:2px 8px'+(c.n||c.mine?'':';opacity:.55'),text:e+(c.n?' '+c.n:''),onclick:async function(){ var q=await sb.rpc('toggle_reaction',{p_message_id:m.id,p_emoji:e}); if(q.error) return fail(q.error); load(); }}); })),
+      rb.el,
       (org||mine)?h('div',{class:'row wrap',style:'justify-content:flex-start'},
         org?h('button',{class:'sm',text:m.pinned?'Unpin':'Pin',onclick:async function(){ var q=await sb.rpc('pin_message',{p_id:m.id,p_pinned:!m.pinned}); if(q.error) return fail(q.error); load(); }}):null,
-        h('button',{class:'sm',text:'Delete',onclick:async function(){ var q=await sb.rpc('delete_message',{p_id:m.id}); if(q.error) return fail(q.error); load(); }})):null); }
+        h('button',{class:'sm',text:'Delete',onclick:async function(){ var q=await sb.rpc('delete_message',{p_id:m.id}); if(q.error) return fail(q.error); load(); }})):null);
+    holdToReact(card,rb.flip); return card; }
   async function load(){
     if(!document.body.contains(listEl)) return;
     var res=await Promise.all([sb.from('chat_rooms').select('*').eq('room',room).maybeSingle(),sb.from('messages').select('*').eq('room',room).order('id',{ascending:false}).limit(100),sb.from('messages').select('*').eq('room',room).eq('pinned',true).order('id'),sb.from('message_reactions').select('message_id,emoji,user_id')]);
@@ -853,15 +872,16 @@ async function viewWall(){
   main.appendChild(h('div',{class:'row'},h('h2',{text:'Wall',style:'margin:0'}),canPost?h('div',{class:'row wrap',style:'gap:6px'},h('button',{class:'sm',text:'Announcement',onclick:newAnnouncement}),h('button',{class:'p sm',text:'New poll',onclick:newPoll})):null));
   if(!anns.length&&!polls.length) main.appendChild(h('div',{class:'card'},h('b',{text:'Nothing here yet'}),h('div',{class:'sub',text:'Polls and announcements from the executive show up here.'})));
   anns.forEach(function(a){
-    main.appendChild(h('div',{class:'card',style:a.pinned?'border-color:#6b5a2c':''},
+    var rb=reactBar('a'+a.id,arx[a.id]||{},function(e){ sb.rpc('toggle_announcement_reaction',{p_announcement_id:a.id,p_emoji:e}).then(function(q){ if(q.error) return fail(q.error); render(); }); });
+    var acard=h('div',{class:'card',style:a.pinned?'border-color:#6b5a2c':''},
       h('div',{class:'row'},h('b',{text:a.title}),a.pinned?h('span',{class:'tag t-asked',text:'Pinned'}):null),
       a.body?h('div',{style:'white-space:pre-wrap;word-break:break-word'},linkify(a.body)):null,
       h('div',{class:'sub',text:(a.creator_name||'')+' · '+stamp(a.created_at)}),
-      h('div',{class:'row wrap',style:'justify-content:flex-start;gap:4px'},AEMO.map(function(e){ var c=(arx[a.id]&&arx[a.id][e])||{n:0,mine:false};
-        return h('button',{class:'sm'+(c.mine?' p':''),style:'min-height:28px;padding:2px 8px'+(c.n||c.mine?'':';opacity:.55'),text:e+(c.n?' '+c.n:''),onclick:async function(){ var q=await sb.rpc('toggle_announcement_reaction',{p_announcement_id:a.id,p_emoji:e}); if(q.error) return fail(q.error); render(); }}); })),
+      rb.el,
       (org||a.created_by===S.user.id)?h('div',{class:'row wrap',style:'justify-content:flex-start'},
         org?h('button',{class:'sm',text:a.pinned?'Unpin':'Pin to top',onclick:async function(){ var q=await sb.rpc('pin_announcement',{p_id:a.id,p_pinned:!a.pinned}); if(q.error) return fail(q.error); render(); }}):null,
-        h('button',{class:'sm',text:'Remove',onclick:async function(){ var q=await sb.rpc('remove_announcement',{p_id:a.id}); if(q.error) return fail(q.error); render(); }})):null)); });
+        h('button',{class:'sm',text:'Remove',onclick:async function(){ var q=await sb.rpc('remove_announcement',{p_id:a.id}); if(q.error) return fail(q.error); render(); }})):null);
+    holdToReact(acard,rb.flip); main.appendChild(acard); });
   polls.slice().sort(function(a,b){return (pollClosed(a)?1:0)-(pollClosed(b)?1:0)||(b.id-a.id)}).forEach(function(p){
     var closed=pollClosed(p), t=tot[p.id]||{}, sum=0; p.options.forEach(function(o,i){ sum+=(t[i]||0); });
     var card=h('div',{class:'card'},
