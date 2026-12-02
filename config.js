@@ -9,5 +9,5 @@ window.APP_CONFIG = {
   CHAPTER_EMAIL: "quaestor.lambdatheta@gmail.com",
 
   // Optional: link to your Google Sheet so the Quaestor gets an "Open Google Sheet" button
-  SHEET_URL: ""
+  SHEET_URL: "https://docs.google.com/spreadsheets/d/1yY_1DpZiC4a1L3i8z_vFPXFjZ-4QQEILWOlJP4GXviM/edit?gid=1906923408#gid=1906923408"
 };
