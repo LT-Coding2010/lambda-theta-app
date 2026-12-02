@@ -2,11 +2,11 @@
 // The anon / publishable key is SAFE to put here: it is meant to be public.
 // NEVER put the "service_role" / "secret" key in this file.
 window.APP_CONFIG = {
-  SUPABASE_URL: "https://YOUR-PROJECT-ID.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR-ANON-OR-PUBLISHABLE-KEY",
+  SUPABASE_URL: "https://fvwhpxstlcfgnuydscje.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_TYz6JVyBYOQACRGSOMPzZA_BfGxRCxQ",
 
   // The chapter inbox where receipt photos get emailed (receipts are NOT stored in the website)
-  CHAPTER_EMAIL: "receipts@yourchapter.ca",
+  CHAPTER_EMAIL: "quaestor.lambdatheta@gmail.com",
 
   // Optional: link to your Google Sheet so the Quaestor gets an "Open Google Sheet" button
   SHEET_URL: ""
