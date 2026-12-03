@@ -11,5 +11,6 @@ window.APP_CONFIG = {
   // Optional: link to your Google Sheet so the Quaestor gets an "Open Google Sheet" button
   SHEET_URL: "https://docs.google.com/spreadsheets/d/1yY_1DpZiC4a1L3i8z_vFPXFjZ-4QQEILWOlJP4GXviM/edit?gid=1906923408#gid=1906923408"
 
-  VAPID_PUBLIC_KEY: "BPDglErGmZPTMNCkwoxv-pMRckoEQp_HN3koXjW0Oa3vbkYkinsih5A7jGbWFlDiF9QOJyTrh9Iv8mTbLkd9RlE"
+  VAPID_PUBLIC_KEY: "BPDglErGmZPTMNCkwoxv-
+  pMRckoEQp_HN3koXjW0Oa3vbkYkinsih5A7jGbWFlDiF9QOJyTrh9Iv8mTbLkd9RlE"
 };
