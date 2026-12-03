@@ -81,6 +81,7 @@ nav button.on{color:var(--lb);font-weight:500}nav svg{width:22px;height:22px;fil
 .rowcard{flex-direction:row!important;justify-content:space-between;align-items:center;text-align:left;color:var(--tx)}
 .iconbtn,.avatar{position:relative;width:44px;height:44px;min-height:44px;border-radius:999px;border:1px solid rgba(201,208,218,.35);background:rgba(16,22,32,.7);display:flex;align-items:center;justify-content:center;color:#C9D0DA;padding:0;font-size:13px;font-weight:600}.iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .back{font-size:13px;color:var(--lb);background:none;border:0;padding:0;min-height:0;margin-bottom:6px}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.mgh{text-align:center;font-size:11px;color:var(--dim);padding:4px 0}.mg button{position:relative;aspect-ratio:1;min-height:0;border-radius:12px;border:1px solid transparent;background:rgba(255,255,255,.04);color:var(--tx);font-size:14px;padding:0;display:flex;align-items:center;justify-content:center}.mg button.today{border-color:var(--lb)}.mg button.on{background:var(--blue);color:#fff;font-weight:600}.mg button i{position:absolute;bottom:3px;right:5px;font-style:normal;font-size:10px;color:var(--gold);font-weight:600}.mg button.on i{color:#fff}
 .ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:10px 0}.ph-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;cursor:pointer;background:rgba(255,255,255,.05)}
 .fab{position:fixed;right:max(20px,calc(50% - 340px));bottom:calc(96px + env(safe-area-inset-bottom));width:56px;height:56px;min-height:56px;border-radius:999px;background:var(--blue);border-color:var(--blue);color:#fff;font-size:30px;padding:0;box-shadow:0 8px 24px rgba(47,111,237,.45);z-index:6;display:flex;align-items:center;justify-content:center}
 .apill{display:inline-flex;align-items:center;height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #D9CDAE;font-size:13px;color:#6B5416;background:#fff}.apill.on{background:#B8902F;border-color:#B8902F;color:#fff;font-weight:600}
@@ -397,24 +398,41 @@ async function viewEvents(){
 /* ---------- STUDY ROOM BOOKING PHOTOS ---------- */
 async function viewStudy(){
   var me=S.profile, canAny=['president','vp'].indexOf(me.role)>=0||me.position_name==='Scholarship Chairman';
-  main.appendChild(h('div',{class:'sub',style:'margin-bottom:12px',text:'Post a photo of the study room booking for a day. Up to 5 photos a day. Photos are deleted automatically 3 weeks after they are posted.'}));
-  main.appendChild(h('div',{class:'row wrap',style:'justify-content:flex-start;margin-bottom:14px'},h('button',{class:'pill act',text:'+ Add photos',onclick:function(){studyAdd(null)}})));
-  var box=h('div',null,h('div',{class:'sub',text:'Loading…'})); main.appendChild(box);
+  var now=new Date(), todayK=dkey(now);
+  if(!S.stDay) S.stDay=todayK;
+  if(!S.stMonth) S.stMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  var mo=S.stMonth;
+  main.appendChild(h('div',{class:'sub',style:'margin-bottom:12px',text:'Tap a day, then post a photo of the study room booking for that day. Up to 5 photos a day. Photos are deleted automatically 3 weeks after they are posted.'}));
+  var box=h('div'); main.appendChild(box);
   try{ var old=await sb.rpc('purge_expired_study_photos'); if(!old.error&&old.data&&old.data.length) sb.storage.from('study-rooms').remove(old.data); }catch(e){}
-  var r=await sb.from('study_photos').select('id,day,path,user_id,user_name,created_at').order('day',{ascending:false}).order('id',{ascending:true});
-  if(r.error){ box.innerHTML=''; return fail(r.error); }
-  var rows=r.data||[]; box.innerHTML='';
-  if(!rows.length){ box.appendChild(h('div',{class:'card'},h('b',{text:'No study room photos yet'}),h('div',{class:'sub',text:'Tap + Add photos to post one.'}))); return; }
-  var urls={}; var su=await sb.storage.from('study-rooms').createSignedUrls(rows.map(function(x){return x.path}),3600);
-  (su.data||[]).forEach(function(x){ if(x.signedUrl) urls[x.path]=x.signedUrl; });
-  var days={}, order=[]; rows.forEach(function(x){ if(!days[x.day]){days[x.day]=[];order.push(x.day);} days[x.day].push(x); });
-  var todayK=dkey(new Date());
-  order.forEach(function(k){ var list=days[k], d=new Date(k+'T12:00:00');
-    var label=d.toLocaleDateString('en-CA',{weekday:'long',month:'short',day:'numeric'})+(k===todayK?' · Today':'');
-    var grid=h('div',{class:'ph-grid'});
-    list.forEach(function(x){ grid.appendChild(urls[x.path]?h('img',{src:urls[x.path],alt:'Study room booking',loading:'lazy',onclick:function(){ studyView(x,urls[x.path],canAny); }}):h('div',{class:'sub',text:'(photo unavailable)'})); });
-    box.appendChild(h('div',{class:'card'},h('div',{class:'row'},h('b',{text:label}),h('span',{class:'sub',text:list.length+' of 5'})),grid,
-      list.length<5?h('button',{class:'sm',text:'Add to this day',onclick:function(){studyAdd(k)}}):null)); }); }
+  var r=await sb.from('study_photos').select('id,day,path,user_id,user_name,created_at').order('id',{ascending:true});
+  if(r.error) return fail(r.error);
+  var days={}; (r.data||[]).forEach(function(x){ (days[x.day]=days[x.day]||[]).push(x); });
+  /* month calendar */
+  var head=h('div',{class:'row',style:'margin-bottom:8px'},
+    h('button',{class:'iconbtn','aria-label':'Previous month',text:'‹',onclick:function(){S.stMonth=new Date(mo.getFullYear(),mo.getMonth()-1,1);render();}}),
+    h('b',{class:'h1t',text:MONTHS[mo.getMonth()]+' '+mo.getFullYear()}),
+    h('button',{class:'iconbtn','aria-label':'Next month',text:'›',onclick:function(){S.stMonth=new Date(mo.getFullYear(),mo.getMonth()+1,1);render();}}));
+  var grid=h('div',{class:'mg'});
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(function(d){ grid.appendChild(h('span',{class:'mgh',text:d})); });
+  for(var i=0;i<new Date(mo.getFullYear(),mo.getMonth(),1).getDay();i++) grid.appendChild(h('span'));
+  var dim=new Date(mo.getFullYear(),mo.getMonth()+1,0).getDate();
+  for(var d=1;d<=dim;d++){ (function(d){ var k=mo.getFullYear()+'-'+p2(mo.getMonth()+1)+'-'+p2(d), n=(days[k]||[]).length;
+    grid.appendChild(h('button',{class:(S.stDay===k?'on ':'')+(k===todayK?'today':''),'aria-label':k,onclick:function(){S.stDay=k;render();}},h('span',{text:String(d)}),h('i',{text:n?String(n):''}))); })(d); }
+  box.appendChild(h('div',{class:'card'},head,grid));
+  /* the chosen day */
+  var k=S.stDay, list=days[k]||[], dd=new Date(k+'T12:00:00');
+  var label=dd.toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'})+(k===todayK?' · Today':'');
+  var dayBox=h('div',{class:'card'},h('div',{class:'row'},h('b',{class:'h1t',style:'font-size:17px',text:label}),h('span',{class:'sub',text:list.length+' of 5 photos'})));
+  box.appendChild(dayBox);
+  if(list.length){
+    var su=await sb.storage.from('study-rooms').createSignedUrls(list.map(function(x){return x.path}),3600), urls={};
+    (su.data||[]).forEach(function(x){ if(x.signedUrl) urls[x.path]=x.signedUrl; });
+    var pics=h('div',{class:'ph-grid'});
+    list.forEach(function(x){ pics.appendChild(urls[x.path]?h('img',{src:urls[x.path],alt:'Study room booking',loading:'lazy',onclick:function(){ studyView(x,urls[x.path],canAny); }}):h('div',{class:'sub',text:'(photo unavailable)'})); });
+    dayBox.appendChild(pics);
+  } else dayBox.appendChild(h('div',{class:'sub',style:'margin:8px 0',text:'No photos for this day yet.'}));
+  dayBox.appendChild(list.length<5?h('button',{class:'pill act',text:'+ Add photos for this day',onclick:function(){studyAdd(k)}}):h('div',{class:'sub',text:'This day is full (5 photos). Delete one to add another.'})); }
 function studyView(x,url,canAny){
   var body=h('div',null,h('img',{src:url,alt:'Study room booking',style:'width:100%;border-radius:12px'}),h('div',{class:'sub',style:'margin-top:8px',text:'Posted by '+(x.user_name||'a member')+' · '+new Date(x.created_at).toLocaleDateString('en-CA',{month:'short',day:'numeric'})}));
   if(x.user_id===S.user.id||canAny) body.appendChild(h('button',{class:'sm bad',style:'margin-top:10px',text:'Delete this photo',onclick:async function(){
@@ -424,7 +442,7 @@ function studyView(x,url,canAny){
   modal('Study room · '+new Date(x.day+'T12:00:00').toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'}),null,body,'Close',function(c){c()}); }
 function studyAdd(day){
   var date=h('input',{type:'date',value:day||dkey(new Date())}), files=h('input',{type:'file',accept:'image/*',multiple:true});
-  modal('Add study room photos','Pick the day the booking is for, then the photos (up to 5 for that day).',h('div',null,field('Day',date),field('Photos',files)),'Post',async function(close){
+  modal('Add study room photos','Choose the day the room is booked for (for example, the 15th), then the photos. Up to 5 photos for that day.',h('div',null,field('Day',date),field('Photos',files)),'Post',async function(close){
     var list=Array.prototype.slice.call(files.files||[]); if(!list.length) throw new Error('Pick at least one photo');
     if(!date.value) throw new Error('Pick the day');
     var left=5-((await sb.from('study_photos').select('id',{count:'exact',head:true}).eq('day',date.value)).count||0);
@@ -437,6 +455,7 @@ function studyAdd(day){
       var q=await sb.rpc('add_study_photo',{p_day:date.value,p_path:path});
       if(q.error){ await sb.storage.from('study-rooms').remove([path]); throw q.error; }
       done++; }
+    var pd=new Date(date.value+'T12:00:00'); S.stDay=date.value; S.stMonth=new Date(pd.getFullYear(),pd.getMonth(),1);
     close(); toast(done+(done===1?' photo posted':' photos posted')); render(); }); }
 
 async function viewAlumHome(){
