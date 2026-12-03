@@ -227,8 +227,34 @@ function openKey(k){
   S.tab=m[0]; if(m[1]) S.subs[m[0]]=m[1]; S.chargeId=null; S.edit=null; render(); }
 function initials(n){ return String(n||'?').split(/\s+/).map(function(x){return x[0]||''}).slice(0,2).join('').toUpperCase(); }
 function greet(){ var hr=new Date().getHours(); return hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'; }
+/* ---------- PUSH NOTIFICATIONS ---------- */
+function b64u8(b){ var p='='.repeat((4-b.length%4)%4), r=(b+p).replace(/-/g,'+').replace(/_/g,'/'), raw=atob(r), a=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++) a[i]=raw.charCodeAt(i); return a; }
+function pushKey(){ return (window.APP_CONFIG&&APP_CONFIG.VAPID_PUBLIC_KEY)||''; }
+function pushSupported(){ return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window; }
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+function isStandalone(){ return (window.navigator.standalone===true)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches); }
+if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
+async function pushSub(){ try{ var reg=await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); }catch(e){ return null; } }
+async function enablePush(){
+  if(!pushKey()) throw new Error('Notifications are not set up yet (ask the Quaestor)');
+  var perm=await Notification.requestPermission(); if(perm!=='granted') throw new Error('Notifications are blocked. Allow them in your phone or browser settings, then try again.');
+  var reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription();
+  if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u8(pushKey())});
+  var j=sub.toJSON(); var r=await sb.rpc('save_push_subscription',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth}); if(r.error) throw r.error; }
+async function disablePush(){
+  var sub=await pushSub(); if(!sub) return; var ep=sub.endpoint; try{ await sb.rpc('delete_push_subscription',{p_endpoint:ep}); }catch(e){} await sub.unsubscribe(); }
+function notifyPush(body){ try{ sb.functions.invoke('send-push',{body:body}).catch(function(){}); }catch(e){} }
 function accountSheet(){ var p=S.profile;
-  modal('Account',p.email||'',h('div',null,h('div',null,h('b',{text:p.full_name})),h('div',{class:'sub',text:(p.position_name||'')})),'Sign out',function(close){ close(); sb.auth.signOut(); }); }
+  var note=h('div',{class:'sub'}), btn=h('button',{class:'sm',text:'Checking…'}), box=h('div',{class:'card',style:'margin:12px 0 0'},h('b',{text:'Notifications'}),note,btn);
+  async function paint(){
+    if(!pushSupported()){ btn.style.display='none'; note.textContent=isIOS()&&!isStandalone()?'On iPhone: tap Share, then Add to Home Screen, then open the app from your Home Screen and come back here.':'This browser cannot show notifications.'; return; }
+    if(isIOS()&&!isStandalone()){ btn.style.display='none'; note.textContent='On iPhone: tap Share, then Add to Home Screen, then open the app from your Home Screen and come back here.'; return; }
+    var sub=await pushSub(); btn.style.display=''; btn.disabled=false;
+    note.textContent=sub?'On for this device. You get a ping for new messages and announcements.':'Get a ping on this device when someone posts a message or announcement.';
+    btn.textContent=sub?'Turn off on this device':'Turn on notifications';
+    btn.onclick=async function(){ btn.disabled=true; try{ if(sub) await disablePush(); else await enablePush(); }catch(e){ fail(e); } paint(); }; }
+  paint();
+  modal('Account',p.email||'',h('div',null,h('div',null,h('b',{text:p.full_name})),h('div',{class:'sub',text:(p.position_name||'')}),box),'Sign out',function(close){ close(); sb.auth.signOut(); }); }
 
 function render(){
   if(S.timer){ clearInterval(S.timer); S.timer=null; }
@@ -448,8 +474,8 @@ function viewAuth(){
 }
 function viewPending(){
   appEl.appendChild(h('div',null,welcomeHead(),h('h1',{text:'Almost there'}),
-    h('div',{class:'card'},h('b',{text:'Waiting for the Consul to approve your account.'}),
-      h('div',{class:'sub',text:'You asked for: '+((S.profile&&S.profile.requested_position)||'—')+'. Check back soon.'}),
+    h('div',{class:'card'},h('b',{text:(S.profile&&S.profile.removed)?'This account has been removed by the Consul.':'Waiting for the Consul to approve your account.'}),
+      h('div',{class:'sub',text:(S.profile&&S.profile.removed)?'If this is a mistake, talk to the Consul.':'You asked for: '+((S.profile&&S.profile.requested_position)||'—')+'. Check back soon.'}),
       h('div',{class:'row wrap'},
         h('button',{text:'Check again',onclick:async function(){try{await loadProfile();render()}catch(e){fail(e)}}}),
         h('button',{text:'Sign out',onclick:function(){sb.auth.signOut()}})))));
@@ -952,7 +978,7 @@ async function viewChat(){
   var send=h('button',{class:'p',text:'Send',onclick:async function(){
     var v=box.value.trim(); if(!v) return; send.disabled=true;
     var q=await sb.rpc('post_message',{p_room:room,p_body:v}); send.disabled=false;
-    if(q.error){ fail(q.error); return load(); } box.value=''; load(); }});
+    if(q.error){ fail(q.error); return load(); } box.value=''; notifyPush({kind:'message',room:room}); load(); }});
   var composer=h('div',{class:'card'},box,send), mutedNote=h('div',{class:'note',style:'border-color:#6b5a2c;color:var(--gold)',text:'This chat is muted. Only the Consul, Pro-Consul and Annotator can post.'});
   var state={muted:false}, rx={}, EMOJI=['\ud83d\udd25','\ud83d\ude02','\ud83e\udd91','\u2764\ufe0f','\ud83d\ude18'];
   function msgCard(m,showPin){
@@ -1007,7 +1033,7 @@ function newAnnouncement(){
   var t=h('input',{type:'text',placeholder:'Short headline'}), b=h('textarea',{placeholder:'Details, links… (optional)'});
   modal('New announcement','Every member sees it on the Wall.',h('div',null,field('Headline',t),field('Details',b)),'Post',async function(close){
     if(!t.value.trim()) throw new Error('Add a headline');
-    var r=await sb.rpc('post_announcement',{p_title:t.value,p_body:b.value}); if(r.error) throw r.error; close(); toast('Posted'); render(); }); }
+    var r=await sb.rpc('post_announcement',{p_title:t.value,p_body:b.value}); if(r.error) throw r.error; notifyPush({kind:'announcement'}); close(); toast('Posted'); render(); }); }
 async function whoVoted(p){
   var r=await sb.from('poll_votes').select('user_name,option_idx').eq('poll_id',p.id); if(r.error) return fail(r.error);
   var body=h('div'); p.options.forEach(function(o,i){ var n=(r.data||[]).filter(function(v){return v.option_idx===i}).map(function(v){return v.user_name});
@@ -1205,7 +1231,7 @@ async function viewDirectory(){
 async function viewPeople(){
   var r=await sb.from('profiles').select('*').order('created_at');
   if(r.error) return fail(r.error);
-  var pend=r.data.filter(function(p){return !p.active}), act=r.data.filter(function(p){return p.active});
+  var pend=r.data.filter(function(p){return !p.active&&!p.removed}), act=r.data.filter(function(p){return p.active}), gone=r.data.filter(function(p){return p.removed});
   main.appendChild(h('h2',{text:'Accounts waiting for approval ('+pend.length+')'}));
   if(!pend.length) main.appendChild(h('div',{class:'sub',text:'No one is waiting.'}));
   pend.forEach(function(p){
@@ -1215,7 +1241,7 @@ async function viewPeople(){
       field('Give them this position',sel),
       h('button',{class:'ok',text:'Approve',onclick:async function(){
         try{ await assign(p,sel.value,act); toast(p.full_name+' approved as '+sel.value); render(); }catch(e){fail(e)} }}),
-      h('button',{class:'sm',text:'Not now',onclick:function(){toast('Left waiting')}}))); });
+      h('div',{class:'row wrap',style:'justify-content:flex-start'},h('button',{class:'sm',text:'Not now',onclick:function(){toast('Left waiting')}}),removeBtn(p)))); });
   main.appendChild(h('h2',{text:'Current officers and members'}));
   act.forEach(function(p){
     var me=p.id===S.user.id;
@@ -1225,7 +1251,21 @@ async function viewPeople(){
         h('button',{class:'sm',text:p.role==='alumni'?'Edit alumni record':'Move to alumni',onclick:async function(){ var ar=await sb.from('alumni_profiles').select('*').eq('user_id',p.id).maybeSingle(); alumniForm(p,ar&&ar.data); }}),
         p.role==='alumni'?null:h('button',{class:'sm',text:'Hand over this position (remove access)',onclick:function(){
           modal('Hand over '+(p.position_name||'position'),p.full_name+' loses access right away. The new person signs up, asks for this position, and you approve them. Nothing in the ledger changes.',h('div'),'Remove access',async function(close){
-            var q=await sb.from('profiles').update({active:false,position_name:null,role:'member'}).eq('id',p.id); if(q.error) throw q.error; close(); toast('Access removed'); render(); }); }})))); }); }
+            var q=await sb.from('profiles').update({active:false,position_name:null,role:'member'}).eq('id',p.id); if(q.error) throw q.error; close(); toast('Access removed'); render(); }); }}),
+        removeBtn(p)))); });
+  if(gone.length){
+    main.appendChild(h('h2',{text:'Removed people ('+gone.length+')'}));
+    main.appendChild(h('div',{class:'sub',text:'They cannot sign in. Their old receipts and ledger entries stay. Restore puts them back on the waiting list.'}));
+    gone.forEach(function(p){ main.appendChild(h('div',{class:'card'},h('div',{class:'row'},h('div',null,h('b',{text:p.full_name||p.email}),h('div',{class:'sub',text:p.email})),h('span',{class:'tag',text:'Removed'})),
+      h('div',{class:'row wrap',style:'justify-content:flex-start'},
+        h('button',{class:'sm',text:'Restore',onclick:async function(){ try{ var q=await sb.rpc('restore_person',{p_user:p.id}); if(q.error) throw q.error; toast('Restored. Approve them above when ready.'); render(); }catch(e){fail(e)} }}),
+        h('button',{class:'sm bad',text:'Delete account for good',onclick:function(){
+          modal('Delete '+(p.full_name||p.email)+' for good?','Use this if they forgot their password or used the wrong email. Their login is erased and the email is free, so they can sign up again from scratch and you approve them like a new person. If they have receipts or ledger entries, those stay (shown as an old account). This cannot be undone.',h('div'),'Delete for good',async function(close){
+            var q=await sb.rpc('delete_account',{p_user:p.id}); if(q.error) throw q.error; close(); toast(q.data==='released'?'Login erased. Their history is kept. They can sign up again.':'Account deleted. They can sign up again.'); render(); }); }})))); }); } }
+function removeBtn(p){
+  return h('button',{class:'sm bad',text:'Remove person',onclick:function(){
+    modal('Remove '+(p.full_name||p.email)+'?','They lose access right away and cannot sign in again unless you restore them. Their receipts, ledger entries and chat history are kept.',h('div'),'Remove',async function(close){
+      var q=await sb.rpc('remove_person',{p_user:p.id}); if(q.error) throw q.error; close(); toast('Removed'); render(); }); }}); }
 
 // Approve a person. Officer positions have ONE holder: whoever held it before loses access (this is the handover).
 async function assign(p,position,active){
