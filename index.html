@@ -65,6 +65,7 @@ nav{display:flex;justify-content:space-around;gap:0;height:calc(76px + env(safe-
 nav button{flex:1;max-width:none;min-width:0;height:52px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;color:var(--dim);padding:0;position:relative}
 nav button.on{color:var(--lb);font-weight:500}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .badge{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:var(--blue);color:#fff;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 4px}.badge:empty{display:none}
+.ph .sub{color:var(--lb);font-size:13px}
 .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:6px 0 16px}.ph h1{font-family:Sora,sans-serif;font-weight:600;font-size:26px;letter-spacing:-.01em;margin:3px 0 0}
 .h1t{font-family:Sora,sans-serif;font-weight:600;font-size:22px}
 .seg{display:flex;border:1px solid rgba(201,208,218,.25);border-radius:12px;overflow-x:auto;background:rgba(10,14,20,.5);margin-bottom:16px}
@@ -242,7 +243,7 @@ function render(){
   var tabs=tabsFor(S.profile);
   if(S.tab!=='dues'&&!tabs.some(function(t){return t[0]===S.tab})) S.tab=tabs[0][0];
   var wmk=watermarkFor(isAlum,S.tab); if(wmk) appEl.appendChild(wmk);
-  main=h('div',{class:'in'}); appEl.appendChild(main);
+  main=h('div',{class:'pg'}); appEl.appendChild(main);
   var nav=h('nav'); tabs.forEach(function(t){ nav.appendChild(h('button',{class:S.tab===t[0]?'on':'',onclick:function(){S.tab=t[0];S.edit=null;S.chargeId=null;render()}},svgIcon(t[2]),t[1])); });
   document.body.appendChild(nav);
   route(); }
