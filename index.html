@@ -374,6 +374,7 @@ async function loadEvents(){
   (res[2].data||[]).forEach(function(r){ cnt[r.event_id]={going:Number(r.going),maybe:Number(r.maybe),no:Number(r.no)}; });
   return {evs:res[0].data||[],mine:mine,cnt:cnt}; }
 async function viewEvents(){
+  if(!S.evPurged){ S.evPurged=true; try{ sb.rpc('purge_old_events').then(function(){},function(){}); }catch(e){} }
   var D=await loadEvents(); if(!D) return;
   var now=new Date(), today0=new Date(now.getFullYear(),now.getMonth(),now.getDate()), mode=S.evSeg||'up';
   var seg=h('div',{class:'seg',style:'width:100%;margin:0 0 14px'},[['up','Upcoming'],['past','Past'],['study','Study rooms']].map(function(s){ return h('button',{class:mode===s[0]?'on':'',text:s[1],onclick:function(){S.evSeg=s[0];S.evDay=null;render();}}); }));
@@ -1017,7 +1018,10 @@ async function eventModal(e,mine,counts){
   if(canEditEvent(e)){
     tools.appendChild(h('button',{class:'sm',text:'Edit',onclick:function(){close();eventForm(e)}}));
     tools.appendChild(h('button',{class:'sm',text:e.cancelled?'Restore event':'Cancel event',onclick:async function(){
-      var q=await sb.rpc('set_event_cancelled',{p_id:e.id,p_cancelled:!e.cancelled}); if(q.error) return fail(q.error); close(); toast(e.cancelled?'Event restored':'Event cancelled'); render(); }})); }
+      var q=await sb.rpc('set_event_cancelled',{p_id:e.id,p_cancelled:!e.cancelled}); if(q.error) return fail(q.error); close(); toast(e.cancelled?'Event restored':'Event cancelled'); render(); }}));
+    tools.appendChild(h('button',{class:'sm bad',text:'Delete event',onclick:function(){
+      modal('Delete "'+e.title+'" for good?','Use this for a mistake. The event and everyone\u2019s Going / Maybe answers are erased and cannot be brought back. (To keep a record of an event that was called off, use Cancel event instead.)',h('div'),'Delete for good',async function(c2){
+        var q=await sb.rpc('delete_event',{p_id:e.id}); if(q.error) throw q.error; c2(); close(); toast('Event deleted'); render(); }); }})); }
   body.appendChild(tools);
   close=modal(e.title,null,body,'Close',function(c){c()}); }
 
