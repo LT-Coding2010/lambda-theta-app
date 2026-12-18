@@ -82,6 +82,7 @@ nav button.on{color:var(--lb);font-weight:500}nav svg{width:22px;height:22px;fil
 .iconbtn,.avatar{position:relative;width:44px;height:44px;min-height:44px;border-radius:999px;border:1px solid rgba(201,208,218,.35);background:rgba(16,22,32,.7);display:flex;align-items:center;justify-content:center;color:#C9D0DA;padding:0;font-size:13px;font-weight:600}.iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .back{font-size:13px;color:var(--lb);background:none;border:0;padding:0;min-height:0;margin-bottom:6px}
 .mg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.mgh{text-align:center;font-size:11px;color:var(--dim);padding:4px 0}.mg button{position:relative;aspect-ratio:1;min-height:0;border-radius:12px;border:1px solid transparent;background:rgba(255,255,255,.04);color:var(--tx);font-size:14px;padding:0;display:flex;align-items:center;justify-content:center}.mg button.today{border-color:var(--lb)}.mg button.on{background:var(--blue);color:#fff;font-weight:600}.mg button i{position:absolute;bottom:3px;right:5px;font-style:normal;font-size:10px;color:var(--gold);font-weight:600}.mg button.on i{color:#fff}
+.pwbox{position:relative}.pwbox input{padding-right:72px}.pwtog{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;height:36px;padding:0 12px;border-radius:10px;font-size:13px;background:none;border:0;color:var(--lb)}
 .ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:10px 0}.ph-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;cursor:pointer;background:rgba(255,255,255,.05)}
 .fab{position:fixed;right:max(20px,calc(50% - 340px));bottom:calc(96px + env(safe-area-inset-bottom));width:56px;height:56px;min-height:56px;border-radius:999px;background:var(--blue);border-color:var(--blue);color:#fff;font-size:30px;padding:0;box-shadow:0 8px 24px rgba(47,111,237,.45);z-index:6;display:flex;align-items:center;justify-content:center}
 .apill{display:inline-flex;align-items:center;height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #D9CDAE;font-size:13px;color:#6B5416;background:#fff}.apill.on{background:#B8902F;border-color:#B8902F;color:#fff;font-weight:600}
@@ -159,6 +160,7 @@ function modal(title,hint,body,okLabel,onOk){
 /* ---------- state ---------- */
 var S={user:null,profile:null,tab:null,edit:null,chargeId:null,fy:'all',authMode:'signin',subs:{}};
 var main; // current view container
+if(/type=recovery/.test(location.hash+location.search)) S.recovery=true;
 
 function canSubmit(p){ return p&&p.active&&p.position_name&&['Member','Alumni'].indexOf(p.position_name)<0; }
 /* ---------- boot + auth ---------- */
@@ -174,7 +176,7 @@ async function setSession(sess){
     S.tab=tabs.some(function(t){return t[0]===pref})?pref:(tabs.length?tabs[0][0]:null); render();
   }catch(e){ fail(e); } }
 sb.auth.getSession().then(function(r){ setSession(r.data.session); });
-sb.auth.onAuthStateChange(function(ev,sess){ if(ev==='SIGNED_OUT'||ev==='SIGNED_IN') setTimeout(function(){setSession(sess)},0); });
+sb.auth.onAuthStateChange(function(ev,sess){ if(ev==='PASSWORD_RECOVERY'){ S.recovery=true; setTimeout(render,0); } if(ev==='SIGNED_OUT'||ev==='SIGNED_IN') setTimeout(function(){setSession(sess)},0); });
 
 /* ===================== DEMO LAYOUT (icon bar, Home, Events, segments) ===================== */
 var ICON={
@@ -256,7 +258,7 @@ function accountSheet(){ var p=S.profile;
     btn.textContent=sub?'Turn off on this device':'Turn on notifications';
     btn.onclick=async function(){ btn.disabled=true; try{ if(sub) await disablePush(); else await enablePush(); }catch(e){ fail(e); } paint(); }; }
   paint();
-  modal('Account',p.email||'',h('div',null,h('div',null,h('b',{text:p.full_name})),h('div',{class:'sub',text:(p.position_name||'')}),box),'Sign out',function(close){ close(); sb.auth.signOut(); }); }
+  modal('Account',p.email||'',h('div',null,h('div',null,h('b',{text:p.full_name})),h('div',{class:'sub',text:(p.position_name||'')}),box,h('button',{class:'sm',style:'margin-top:10px',text:'Change password',onclick:function(){ document.querySelectorAll('.overlay').forEach(function(o){o.remove()}); changePasswordSheet(); }})),'Sign out',function(close){ close(); sb.auth.signOut(); }); }
 
 function render(){
   if(S.timer){ clearInterval(S.timer); S.timer=null; }
@@ -266,6 +268,7 @@ function render(){
   var isAlum=!!(S.user&&S.profile&&S.profile.active&&S.profile.role==='alumni');
   document.body.classList.toggle('alum',isAlum);
   var tc=document.querySelector('meta[name=theme-color]'); if(tc) tc.setAttribute('content',isAlum?'#FBF7EE':'#000000');
+  if(S.recovery) return viewRecovery();
   if(!S.user) return viewAuth();
   if(!S.profile||!S.profile.active) return viewPending();
   var tabs=tabsFor(S.profile);
@@ -509,7 +512,52 @@ function welcomeHead(){
     h('img',{class:'bigseal',src:'images/sigma-chi-seal-1855.png',alt:'Sigma Chi seal, 1855'}),fr,t,
     h('p',{text:'Events, receipts, announcements and the chapter calendar in one place.'})); }
 
+/* password box with a Show / Hide button */
+function pwField(label,input){
+  var b=h('button',{type:'button',class:'pwtog',text:'Show','aria-label':'Show password','aria-pressed':'false',onclick:function(){
+    var on=input.type==='password'; input.type=on?'text':'password'; b.textContent=on?'Hide':'Show'; b.setAttribute('aria-label',on?'Hide password':'Show password'); b.setAttribute('aria-pressed',on?'true':'false'); }});
+  return h('div',null,h('label',{text:label}),h('div',{class:'pwbox'},input,b)); }
+function resetRedirect(){ return location.origin+location.pathname; }
+function viewForgot(){
+  var email=h('input',{type:'email',autocomplete:'email',placeholder:'you@email.com'});
+  var msg=h('div',{class:'note',style:'display:none'});
+  var go=h('button',{class:'p',text:'Send reset link',onclick:async function(){
+    go.disabled=true; msg.style.display='none';
+    try{
+      if(!email.value.trim()) throw new Error('Enter the email you signed up with');
+      var r=await sb.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:resetRedirect()});
+      if(r.error) throw r.error;
+      msg.textContent='If that email has an account, a reset link is on its way. Check your inbox and spam, then tap the link.'; msg.style.display='block';
+    }catch(e){ msg.textContent=e.message; msg.style.display='block'; }
+    go.disabled=false; }});
+  appEl.appendChild(h('div',null,welcomeHead(),
+    h('div',{class:'card'},h('b',{text:'Forgot your password?'}),h('div',{class:'sub',text:'Enter your email and we will send you a link to choose a new one.'}),
+      field('Email',email),msg,go,
+      h('button',{class:'sm',text:'Back to sign in',onclick:function(){S.authMode='signin';render()}})))); }
+function viewRecovery(){
+  var a=h('input',{type:'password',autocomplete:'new-password',placeholder:'At least 8 characters'}), b=h('input',{type:'password',autocomplete:'new-password',placeholder:'Type it again'});
+  var msg=h('div',{class:'note',style:'display:none'});
+  var go=h('button',{class:'p',text:'Save new password',onclick:async function(){
+    go.disabled=true; msg.style.display='none';
+    try{
+      if(a.value.length<8) throw new Error('Use a password of at least 8 characters');
+      if(a.value!==b.value) throw new Error('The two passwords do not match');
+      var r=await sb.auth.updateUser({password:a.value}); if(r.error) throw r.error;
+      S.recovery=false; try{ history.replaceState(null,'',location.pathname); }catch(e){}
+      toast('Password changed'); render();
+    }catch(e){ msg.textContent=e.message; msg.style.display='block'; go.disabled=false; } }});
+  appEl.appendChild(h('div',null,welcomeHead(),
+    h('div',{class:'card'},h('b',{text:'Choose a new password'}),pwField('New password',a),pwField('Type it again',b),msg,go,
+      h('button',{class:'sm',text:'Cancel',onclick:function(){ S.recovery=false; try{ history.replaceState(null,'',location.pathname); }catch(e){} render(); }})))); }
+function changePasswordSheet(){
+  var a=h('input',{type:'password',autocomplete:'new-password',placeholder:'At least 8 characters'}), b=h('input',{type:'password',autocomplete:'new-password',placeholder:'Type it again'});
+  modal('Change password',null,h('div',null,pwField('New password',a),pwField('Type it again',b)),'Save',async function(close){
+    if(a.value.length<8) throw new Error('Use a password of at least 8 characters');
+    if(a.value!==b.value) throw new Error('The two passwords do not match');
+    var r=await sb.auth.updateUser({password:a.value}); if(r.error) throw r.error; close(); toast('Password changed'); }); }
+
 function viewAuth(){
+  if(S.authMode==='forgot') return viewForgot();
   var up=S.authMode==='signup';
   var email=h('input',{type:'email',autocomplete:'email',placeholder:'you@email.com'});
   var pw=h('input',{type:'password',autocomplete:up?'new-password':'current-password',placeholder:'At least 8 characters'});
@@ -534,10 +582,11 @@ function viewAuth(){
   appEl.appendChild(h('div',null,
     welcomeHead(),
     h('div',{class:'card'},
-      up?field('Your name',nm):null, field('Email',email), field('Password',pw),
+      up?field('Your name',nm):null, field('Email',email), pwField('Password',pw),
       up?field('Position you hold',ps):null,
       up?h('div',{class:'sub',text:'The Consul checks this before your account turns on.'}):null,
       msg, go,
+      up?null:h('button',{class:'sm',text:'Forgot password?',onclick:function(){S.authMode='forgot';render()}}),
       h('button',{class:'sm',text:up?'I already have an account':'Create an account',onclick:function(){S.authMode=up?'signin':'signup';render()}}))));
 }
 function viewPending(){
